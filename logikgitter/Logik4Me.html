@@ -1,0 +1,1260 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f3e8d3">
+<title>Logik4Me</title>
+<style>
+/* Logik4Me – Stil "warmes Papier". Alle Farben als Variablen, Dunkelmodus per data-theme. */
+:root {
+  --bg: #f3e8d3; --paper: #fbf4e4; --cell: #fffaf0; --cell-given: #eadcc0;
+  --ink: #3d2f26; --muted: #86735f; --line: #b9a68f; --line-strong: #5c4637;
+  --accent: #b4553a; --accent-ink: #fffaf0; --sage: #6f8f72;
+  --err: #b3362f; --err-bg: #f3c9bd; --hint: #f1d27c;
+  --r0: #f2c9a5; --r1: #cfdcb7; --r2: #f0e1a0; --r3: #c7d8e0; --r4: #e5c1cd; --r5: #d9c8e6; --r6: #bfe0d2; --r7: #e8d1b3;
+  --shadow: 0 2px 0 rgba(61, 47, 38, .14);
+  color-scheme: light;
+}
+[data-theme="dark"] {
+  --bg: #241d1a; --paper: #2f2622; --cell: #3a2f2a; --cell-given: #4a3d35;
+  --ink: #efe3d0; --muted: #a99886; --line: #6d5b4d; --line-strong: #cdb8a0;
+  --accent: #e08a69; --accent-ink: #2a1f1a; --sage: #9bb89c;
+  --err: #ff8f80; --err-bg: #6b2f2a; --hint: #7a6420;
+  --r0: #6b4a38; --r1: #4f5f3f; --r2: #6e6330; --r3: #3f5762; --r4: #6a4452; --r5: #57476b; --r6: #3b6459; --r7: #66533a;
+  --shadow: 0 2px 0 rgba(0, 0, 0, .35);
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; }
+body {
+  background: var(--bg); color: var(--ink);
+  font-family: Georgia, "Iowan Old Style", "Palatino Linotype", Palatino, serif;
+  font-size: 17px; line-height: 1.4; min-height: 100vh;
+  padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom);
+}
+#app { max-width: 480px; margin: 0 auto; padding: 0 16px 32px; }
+[hidden] { display: none !important; }
+
+#bar { display: flex; align-items: center; gap: 8px; min-height: 56px; }
+#bar h1 { flex: 1; margin: 0; font-size: 1.15rem; font-weight: 600; letter-spacing: .02em; }
+.timer { font-variant-numeric: tabular-nums; color: var(--muted); font-size: 1.05rem; }
+.icon {
+  width: 44px; height: 44px; border: 0; background: transparent; color: var(--ink);
+  font-size: 2rem; line-height: 1; border-radius: 12px; cursor: pointer; font-family: inherit;
+}
+.icon:active { background: var(--cell-given); }
+
+h2 { font-size: .85rem; text-transform: uppercase; letter-spacing: .12em; color: var(--muted); margin: 22px 0 8px; font-weight: 600; }
+
+.btn {
+  min-height: 48px; padding: 10px 18px; border: 2px solid var(--line-strong); background: var(--paper); color: var(--ink);
+  border-radius: 14px; font: inherit; cursor: pointer; box-shadow: var(--shadow);
+}
+.btn:active { transform: translateY(1px); box-shadow: none; }
+.btn:disabled { opacity: .45; }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
+.btn.danger { border-color: var(--err); color: var(--err); }
+.btn.small { min-height: 44px; padding: 8px 10px; flex: 1; font-size: .95rem; }
+.btn.wide { width: 100%; margin-top: 24px; }
+.stack { display: flex; flex-direction: column; gap: 12px; }
+
+/* Menü */
+#screen-menu { text-align: center; padding-top: 8px; }
+.logo svg { display: block; margin: 0 auto; }
+.logo-bg { fill: var(--paper); stroke: var(--line-strong); stroke-width: 6; }
+.logo-grid { stroke: var(--line); stroke-width: 4; fill: none; }
+.logo-o { fill: var(--accent); } .logo-q { fill: var(--sage); } .logo-s { fill: var(--accent); } .logo-d { fill: var(--muted); }
+.tag { color: var(--muted); margin: 14px 0 28px; font-style: italic; }
+
+/* Level-Liste */
+.lv-title { margin: 20px 0 8px; font-size: 1.05rem; font-weight: 600; }
+.lv-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.lv {
+  min-height: 78px; padding: 8px 6px; border: 2px solid var(--line-strong); border-radius: 14px; background: var(--paper);
+  color: var(--ink); font: inherit; cursor: pointer; box-shadow: var(--shadow); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+}
+.lv.done { background: var(--cell-given); }
+.lv .ln { font-size: 1.3rem; font-weight: 600; }
+.lv .ls { font-size: .85rem; color: var(--muted); }
+.lv .ld { font-size: .8rem; letter-spacing: .15em; color: var(--accent); }
+.lv .lt { font-size: .8rem; color: var(--sage); font-variant-numeric: tabular-nums; }
+.best { width: 100%; border-collapse: collapse; font-size: .95rem; }
+.best th, .best td { padding: 6px 4px; text-align: center; border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+.best th:first-child, .best td:first-child { text-align: left; }
+.best th { color: var(--muted); font-weight: 600; font-size: .85rem; }
+
+/* Zufall */
+.seg { display: flex; gap: 8px; }
+.seg button {
+  flex: 1; min-height: 48px; border: 2px solid var(--line-strong); border-radius: 14px; background: var(--paper);
+  color: var(--ink); font: inherit; cursor: pointer; padding: 6px 4px;
+}
+.seg button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
+
+/* Spiel */
+.gameinfo { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 8px; }
+#game-sub { color: var(--muted); font-size: .95rem; }
+.boardwrap { max-width: 440px; margin: 0 auto; }
+#board { width: 100%; height: auto; display: block; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+.cell { cursor: pointer; }
+.cb { fill: var(--cell); stroke: var(--line-strong); stroke-width: 3; }
+.cb.g { fill: var(--cell-given); }
+.reg0 { fill: var(--r0); } .reg1 { fill: var(--r1); } .reg2 { fill: var(--r2); } .reg3 { fill: var(--r3); }
+.reg4 { fill: var(--r4); } .reg5 { fill: var(--r5); } .reg6 { fill: var(--r6); } .reg7 { fill: var(--r7); }
+.cb.e { fill: var(--err-bg); }
+.cb.h { fill: var(--hint); }
+.grid { stroke: var(--line); stroke-width: 2; fill: none; pointer-events: none; }
+.zone { stroke: var(--line-strong); stroke-width: 6; fill: none; stroke-linecap: square; pointer-events: none; }
+.frame { stroke: var(--line-strong); stroke-width: 7; fill: none; pointer-events: none; }
+#screen-game svg:not(.nostroke) .cb { stroke-width: 3; }
+.sel { fill: none; stroke: var(--accent); stroke-width: 7; pointer-events: none; }
+.num { font-size: 54px; text-anchor: middle; fill: var(--ink); font-family: inherit; pointer-events: none; }
+.num.given { font-weight: 700; } .num.mine { fill: var(--accent); } .num.bad { fill: var(--err); }
+.clue { font-size: 44px; text-anchor: middle; fill: var(--muted); font-family: inherit; pointer-events: none; }
+.sym-o { fill: var(--accent); pointer-events: none; } .sym-q { fill: var(--sage); pointer-events: none; }
+.sym-o.given, .sym-q.given { opacity: .75; }
+.sym-o.bad, .sym-q.bad { fill: var(--err); }
+.star { fill: var(--accent); stroke: var(--line-strong); stroke-width: 3; stroke-linejoin: round; pointer-events: none; }
+.star.bad { fill: var(--err); }
+.dot { fill: var(--muted); pointer-events: none; } .dot.bad { fill: var(--err); }
+.ineq { fill: none; stroke: var(--ink); stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+
+.msg { min-height: 3.2em; margin: 10px 0 4px; color: var(--ink); font-size: .95rem; }
+.palette { display: grid; grid-template-columns: repeat(auto-fit, minmax(44px, 1fr)); gap: 8px; margin: 6px 0 10px; }
+.pal {
+  min-height: 52px; border: 2px solid var(--line-strong); border-radius: 12px; background: var(--paper); color: var(--ink);
+  font: inherit; font-size: 1.3rem; cursor: pointer; box-shadow: var(--shadow); padding: 4px;
+}
+.pal svg { width: 34px; height: 34px; display: block; margin: 0 auto; }
+.pal:active { transform: translateY(1px); box-shadow: none; }
+.actions { display: flex; gap: 8px; }
+.rules { color: var(--muted); font-size: .88rem; margin: 16px 0 0; }
+
+/* Einstellungen */
+.row { display: flex; justify-content: space-between; align-items: center; min-height: 56px; border-bottom: 1px solid var(--line); }
+.row input { width: 26px; height: 26px; accent-color: var(--accent); }
+
+/* Gelöst-Fenster */
+.overlay { position: fixed; inset: 0; background: rgba(36, 29, 26, .55); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 10; }
+.card { background: var(--paper); border: 2px solid var(--line-strong); border-radius: 20px; padding: 22px 20px; width: 100%; max-width: 360px; text-align: center; }
+.card h2 { font-size: 1.6rem; text-transform: none; letter-spacing: 0; color: var(--ink); margin: 0 0 8px; }
+.card p { margin: 4px 0; }
+.card .big { font-size: 2rem; font-variant-numeric: tabular-nums; color: var(--accent); }
+.card .stack { margin-top: 18px; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .overlay { animation: fade .25s ease-out; }
+  @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+}
+
+</style>
+</head>
+<body>
+<div id="app">
+  <header id="bar">
+    <button id="btn-back" class="icon" aria-label="Zurück" hidden>‹</button>
+    <h1 id="bar-title">Logik4Me</h1>
+    <span id="timer" class="timer" hidden>00:00</span>
+  </header>
+
+  <main>
+    <section id="screen-menu" class="screen">
+      <div class="logo" aria-hidden="true">
+        <svg viewBox="0 0 300 300" width="180" height="180">
+          <rect x="10" y="10" width="280" height="280" rx="24" class="logo-bg"/>
+          <path class="logo-grid" d="M103 24V276M197 24V276M24 103H276M24 197H276"/>
+          <circle cx="56" cy="56" r="26" class="logo-o"/>
+          <rect x="170" y="30" width="52" height="52" rx="8" class="logo-q"/>
+          <polygon class="logo-s" points="150,118 158,142 184,142 163,157 171,182 150,167 129,182 137,157 116,142 142,142"/>
+          <rect x="30" y="224" width="52" height="52" rx="8" class="logo-q"/>
+          <circle cx="244" cy="150" r="26" class="logo-o"/>
+          <circle cx="244" cy="244" r="9" class="logo-d"/>
+        </svg>
+      </div>
+      <p class="tag">Ruhige Logikrätsel im Raster</p>
+      <div class="stack">
+        <button class="btn primary" data-go="levels">Level-Reihe</button>
+        <button class="btn" data-go="random">Zufallsrätsel</button>
+        <button class="btn" data-go="settings">Einstellungen</button>
+      </div>
+    </section>
+
+    <section id="screen-levels" class="screen" hidden>
+      <div id="level-list"></div>
+      <h2>Bestzeiten</h2>
+      <div id="best-table"></div>
+    </section>
+
+    <section id="screen-random" class="screen" hidden>
+      <h2>Rätselart</h2>
+      <div id="rnd-type" class="seg"></div>
+      <h2>Größe</h2>
+      <div id="rnd-size" class="seg"></div>
+      <h2>Stufe</h2>
+      <div id="rnd-diff" class="seg"></div>
+      <button id="rnd-go" class="btn primary wide">Rätsel erzeugen</button>
+    </section>
+
+    <section id="screen-game" class="screen" hidden>
+      <div class="gameinfo"><strong id="game-title"></strong><span id="game-sub"></span></div>
+      <div class="boardwrap"><svg id="board" role="group" aria-label="Rätselgitter" xmlns="http://www.w3.org/2000/svg"></svg></div>
+      <p id="msg" class="msg" aria-live="polite"></p>
+      <div id="palette" class="palette"></div>
+      <div class="actions">
+        <button id="act-undo" class="btn small">Rückgängig</button>
+        <button id="act-hint" class="btn small">Hinweis</button>
+        <button id="act-restart" class="btn small">Neustart</button>
+      </div>
+      <p id="rules" class="rules"></p>
+    </section>
+
+    <section id="screen-settings" class="screen" hidden>
+      <label class="row"><span>Dunkelmodus</span><input type="checkbox" id="set-dark"></label>
+      <label class="row"><span>Ruhige Töne</span><input type="checkbox" id="set-sound"></label>
+      <label class="row"><span>Timer anzeigen</span><input type="checkbox" id="set-timer"></label>
+      <label class="row"><span>Fehler sofort anzeigen</span><input type="checkbox" id="set-errors"></label>
+      <button id="set-reset" class="btn danger wide">Fortschritt und Bestzeiten zurücksetzen</button>
+    </section>
+  </main>
+
+  <div id="win" class="overlay" hidden>
+    <div class="card" role="dialog" aria-modal="true" aria-labelledby="win-title">
+      <h2 id="win-title">Gelöst!</h2>
+      <p id="win-time" class="big"></p>
+      <p id="win-best"></p>
+      <div class="stack">
+        <button id="win-next" class="btn primary">Nächstes Level</button>
+        <button id="win-again" class="btn">Noch ein Rätsel</button>
+        <button id="win-list" class="btn">Zur Auswahl</button>
+        <button id="win-menu" class="btn">Menü</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* Automatisch erzeugt von tools/build-levels.js – nicht von Hand ändern. */
+window.L4M_LEVELS = {"numbers":[{"type":"numbers","n":4,"diff":"easy","givens":[3,0,4,0,0,0,1,0,1,4,0,3,0,2,3,1],"ineq":[[1,5],[3,2],[8,4],[6,5],[6,10],[11,7],[8,12],[15,11],[13,12],[13,14],[15,14]],"solution":[3,1,4,2,2,3,1,4,1,4,2,3,4,2,3,1],"id":"numbers-1"},{"type":"numbers","n":4,"diff":"medium","givens":[0,0,0,0,0,0,0,0,4,0,0,2,0,0,3,0],"ineq":[[5,1],[2,3],[2,6],[5,4],[4,8],[5,9],[10,6],[10,14],[13,14]],"solution":[1,4,2,3,3,2,4,1,4,3,1,2,2,1,3,4],"id":"numbers-2"},{"type":"numbers","n":5,"diff":"easy","givens":[1,2,4,0,0,0,0,2,0,0,0,5,3,0,0,3,4,1,0,2,4,0,0,0,0],"ineq":[[0,1],[0,5],[6,1],[7,2],[3,8],[9,4],[6,5],[10,5],[6,7],[7,12],[9,14],[10,11],[10,15],[12,11],[13,12],[13,18],[21,16],[19,18],[24,19],[21,20],[23,22]],"solution":[1,2,4,3,5,5,1,2,4,3,2,5,3,1,4,3,4,1,5,2,4,3,5,2,1],"id":"numbers-3"},{"type":"numbers","n":5,"diff":"medium","givens":[5,4,3,1,0,0,0,4,3,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,1],"ineq":[[5,0],[2,1],[2,7],[3,8],[6,7],[8,7],[12,7],[10,11],[14,19],[16,15],[21,20]],"solution":[5,4,3,1,2,2,1,4,3,5,1,5,2,4,3,3,2,1,5,4,4,3,5,2,1],"id":"numbers-4"},{"type":"numbers","n":6,"diff":"medium","givens":[5,0,2,6,0,1,0,4,0,0,0,0,6,1,0,0,0,2,0,0,0,0,0,0,0,5,3,0,0,0,0,0,0,0,0,0],"ineq":[[1,7],[2,3],[4,10],[8,7],[13,14],[14,15],[22,16],[18,24],[21,20],[21,22],[21,27],[23,29],[30,24],[26,32],[27,33],[35,29],[31,32],[33,32]],"solution":[5,3,2,6,4,1,2,4,1,3,6,5,6,1,4,5,3,2,3,6,5,1,2,4,4,5,3,2,1,6,1,2,6,4,5,3],"id":"numbers-5"},{"type":"numbers","n":6,"diff":"hard","givens":[3,0,0,0,0,6,4,0,0,0,0,0,0,6,0,0,2,0,0,4,0,0,6,1,0,0,0,0,0,5,0,0,0,3,0,0],"ineq":[[7,6],[8,7],[18,12]],"solution":[3,1,5,2,4,6,4,3,1,6,5,2,5,6,4,1,2,3,2,4,3,5,6,1,1,2,6,4,3,5,6,5,2,3,1,4],"id":"numbers-6"}],"symbols":[{"type":"symbols","n":4,"diff":"easy","givens":[2,2,1,1,0,0,2,1,2,0,0,2,0,0,0,0],"rowC":[2,3,2,2],"colC":[1,2,3,3],"solution":[2,2,1,1,1,1,2,1,2,1,1,2,2,2,1,1],"id":"symbols-1"},{"type":"symbols","n":6,"diff":"easy","givens":[0,1,0,0,1,1,1,0,2,0,1,1,0,2,0,1,2,2,0,0,0,1,2,2,0,1,0,0,1,0,0,1,0,1,1,0],"rowC":[4,4,2,2,3,4],"colC":[3,4,2,3,4,3],"solution":[2,1,1,2,1,1,1,1,2,2,1,1,1,2,2,1,2,2,2,2,1,1,2,2,2,1,2,2,1,1,1,1,2,1,1,2],"id":"symbols-2"},{"type":"symbols","n":6,"diff":"medium","givens":[0,0,2,0,0,0,2,0,0,0,0,0,0,0,1,0,0,2,1,0,0,1,1,0,0,0,2,0,1,0,2,2,1,0,0,0],"rowC":[4,3,2,4,4,2],"colC":[3,3,3,4,3,3],"solution":[1,1,2,1,2,1,2,2,1,2,1,1,2,2,1,1,2,2,1,1,2,1,1,2,1,1,2,2,1,1,2,2,1,1,2,2],"id":"symbols-3"},{"type":"symbols","n":6,"diff":"hard","givens":[2,0,0,0,1,0,0,0,0,0,0,0,0,1,0,1,0,0,0,0,0,0,0,1,0,2,0,0,0,1,0,2,0,0,0,0],"rowC":[3,2,4,3,3,3],"colC":[2,2,3,4,4,3],"solution":[2,2,1,2,1,1,2,2,1,1,2,2,1,1,2,1,1,2,2,1,2,2,1,1,2,2,1,1,2,1,1,2,2,1,1,2],"id":"symbols-4"},{"type":"symbols","n":8,"diff":"medium","givens":[2,0,1,0,0,0,2,2,0,1,1,0,0,0,0,1,1,2,0,1,0,0,0,0,0,0,0,0,0,1,0,2,0,0,0,2,2,0,0,0,0,0,0,0,1,0,0,1,0,1,2,2,0,1,0,0,0,0,0,0,0,2,0,1],"rowC":[3,4,4,4,3,6,4,4],"colC":[4,5,4,3,4,5,3,4],"solution":[2,1,1,2,2,1,2,2,2,1,1,2,2,1,2,1,1,2,2,1,1,2,1,2,1,1,2,2,1,1,2,2,2,2,1,2,2,1,2,1,1,1,2,1,1,2,1,1,1,1,2,2,1,1,2,2,2,2,1,1,2,2,1,1],"id":"symbols-5"},{"type":"symbols","n":8,"diff":"hard","givens":[0,0,0,0,0,1,0,0,0,0,0,0,1,1,0,0,0,1,0,0,0,0,2,0,0,0,0,0,0,0,0,0,0,0,0,0,2,0,0,0,2,0,0,0,0,0,0,1,0,1,0,0,1,0,0,1,0,0,0,2,0,0,0,0],"rowC":[5,5,3,4,4,4,4,4],"colC":[6,3,4,3,4,5,4,4],"solution":[1,2,1,1,2,1,1,2,1,2,1,2,1,1,2,1,2,1,2,2,1,2,2,1,1,2,2,1,2,1,1,2,1,2,1,2,2,1,1,2,2,1,2,1,1,2,2,1,1,1,2,2,1,2,2,1,1,2,1,2,2,1,1,2],"id":"symbols-6"}],"stars":[{"type":"stars","n":5,"diff":"easy","givens":[0,0,2,0,0,0,0,0,0,0,0,0,0,2,0,0,0,0,0,0,0,0,0,0,0],"regions":[3,3,3,3,2,0,0,3,2,2,4,4,4,2,1,4,4,4,1,1,4,4,4,1,1],"solution":[1,1,2,1,1,2,1,1,1,1,1,1,1,2,1,1,2,1,1,1,1,1,1,1,2],"id":"stars-1"},{"type":"stars","n":5,"diff":"medium","givens":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,0,0,0,0,0,0],"regions":[2,4,4,4,3,2,2,4,4,1,2,2,4,4,1,2,1,1,1,1,2,0,1,1,1],"solution":[1,1,1,1,2,1,1,2,1,1,2,1,1,1,1,1,1,1,2,1,1,2,1,1,1],"id":"stars-2"},{"type":"stars","n":6,"diff":"easy","givens":[0,0,0,0,0,0,0,0,0,0,0,0,0,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,0],"regions":[0,3,3,3,3,3,1,3,3,3,3,3,1,1,5,3,3,4,5,5,5,3,3,4,5,5,5,5,2,4,5,5,5,5,2,2],"solution":[2,1,1,1,1,1,1,1,1,2,1,1,1,2,1,1,1,1,1,1,1,1,1,2,1,1,2,1,1,1,1,1,1,1,2,1],"id":"stars-3"},{"type":"stars","n":6,"diff":"medium","givens":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,0,0,0,0,0],"regions":[4,4,4,4,4,0,4,4,2,4,4,4,3,4,4,4,4,4,3,3,4,5,4,4,1,5,5,5,4,4,1,5,5,5,5,5],"solution":[1,1,1,1,1,2,1,1,2,1,1,1,1,1,1,1,2,1,1,2,1,1,1,1,1,1,1,2,1,1,2,1,1,1,1,1],"id":"stars-4"},{"type":"stars","n":7,"diff":"medium","givens":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"regions":[2,0,4,4,4,4,4,2,0,4,4,4,4,4,2,2,2,2,4,5,5,2,2,3,5,5,5,5,2,3,3,5,5,5,5,1,3,3,3,5,5,5,1,3,3,3,3,5,6],"solution":[1,1,1,1,2,1,1,1,2,1,1,1,1,1,1,1,1,2,1,1,1,1,1,1,1,1,2,1,1,1,2,1,1,1,1,2,1,1,1,1,1,1,1,1,1,1,1,1,2],"id":"stars-5"},{"type":"stars","n":7,"diff":"hard","givens":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"regions":[2,4,4,4,1,1,1,3,3,3,4,4,1,1,3,3,3,3,0,1,1,6,6,6,6,0,1,1,6,6,6,6,6,5,1,6,6,6,6,6,5,5,6,6,6,6,6,5,5],"solution":[2,1,1,1,1,1,1,1,1,1,2,1,1,1,1,2,1,1,1,1,1,1,1,1,1,2,1,1,1,1,1,1,1,1,2,1,1,2,1,1,1,1,1,1,1,1,1,2,1],"id":"stars-6"}]};
+
+</script>
+<script>
+/* Logik4Me – Kern: Zufall, Löser-Hilfen, Hinweis-Leiter.
+   Jeder Rätseltyp liefert: fullMask, propagate, generate, reasons, maxLevel. */
+(function (root) {
+  'use strict';
+  var L = root.L4M = root.L4M || {};
+  L.types = {};
+  L.register = function (t) { L.types[t.id] = t; };
+
+  function mulberry32(seed) {
+    var a = seed >>> 0;
+    return function () {
+      a = (a + 0x6D2B79F5) >>> 0;
+      var t = a;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  L.makeRng = function (seed) {
+    var f = mulberry32(seed);
+    return {
+      next: f,
+      int: function (n) { return Math.floor(f() * n); },
+      shuffle: function (arr) {
+        for (var i = arr.length - 1; i > 0; i--) {
+          var j = Math.floor(f() * (i + 1)), t = arr[i];
+          arr[i] = arr[j]; arr[j] = t;
+        }
+        return arr;
+      }
+    };
+  };
+
+  /* Bitmasken: Wert v (1..K) steht für Bit (1 << v). */
+  L.popcount = function (m) { var c = 0; while (m) { m &= m - 1; c++; } return c; };
+  L.isSingle = function (m) { return m !== 0 && (m & (m - 1)) === 0; };
+  L.lowBit = function (m) { return 31 - Math.clz32(m & -m); };
+  L.highBit = function (m) { return 31 - Math.clz32(m); };
+
+  L.initDomains = function (p, fixed) {
+    var t = L.types[p.type], full = t.fullMask(p), dom = [], i, v;
+    for (i = 0; i < p.n * p.n; i++) {
+      v = p.givens[i] || (fixed ? fixed[i] : 0);
+      dom.push(v ? (1 << v) : full);
+    }
+    return dom;
+  };
+
+  /* Wahr, wenn das Rätsel allein durch logisches Folgern lösbar ist (ohne Raten). */
+  L.solvedByPropagation = function (p) {
+    var t = L.types[p.type], dom = L.initDomains(p), i;
+    if (!t.propagate(p, dom, t.maxLevel, false)) return false;
+    for (i = 0; i < dom.length; i++) if (!L.isSingle(dom[i])) return false;
+    return true;
+  };
+
+  /* Zählt Lösungen per Suche (bis limit). Gibt Wertelisten zurück. */
+  L.findSolutions = function (p, limit) {
+    var t = L.types[p.type], out = [], N2 = p.n * p.n;
+    function rec(dom) {
+      if (out.length >= limit) return;
+      if (!t.propagate(p, dom, t.maxLevel, false)) return;
+      var best = -1, bc = 99, i, c, v, d2;
+      for (i = 0; i < N2; i++) {
+        c = L.popcount(dom[i]);
+        if (c > 1 && c < bc) { bc = c; best = i; }
+      }
+      if (best < 0) { out.push(dom.map(function (m) { return L.lowBit(m); })); return; }
+      for (v = 0; v < 31; v++) {
+        if ((dom[best] >> v) & 1) {
+          d2 = dom.slice(); d2[best] = 1 << v;
+          rec(d2);
+          if (out.length >= limit) return;
+        }
+      }
+    }
+    rec(L.initDomains(p));
+    return out;
+  };
+
+  L.isError = function (p, entries, i) { return entries[i] !== 0 && entries[i] !== p.solution[i]; };
+
+  L.isSolved = function (p, entries) {
+    var t = L.types[p.type], i;
+    for (i = 0; i < p.n * p.n; i++) {
+      if (entries[i] === p.solution[i]) continue;
+      if (t.preferMask && entries[i] === 0 && (1 << p.solution[i]) !== t.preferMask) continue; /* Stern-Rätsel: leere Nicht-Stern-Felder zählen */
+      return false;
+    }
+    return true;
+  };
+
+  /* Hinweis-Leiter: sucht den einfachsten nächsten Schritt.
+     1) einzelne Schlussfolgerung je Regelstufe, 2) Kette mehrerer Schlüsse, 3) Notlösung. */
+  L.findHint = function (p, entries) {
+    var t = L.types[p.type], N2 = p.n * p.n, good = [], i, level, pass, chain, dom;
+    for (i = 0; i < N2; i++) good.push(entries[i] && entries[i] === p.solution[i] ? entries[i] : 0);
+    for (chain = 0; chain < 2; chain++) {
+      for (pass = 0; pass < 2; pass++) {
+        if (pass === 0 && !t.preferMask) continue;
+        for (level = 0; level <= t.maxLevel; level++) {
+          dom = L.initDomains(p, good);
+          if (!t.propagate(p, dom, level, chain === 0)) continue;
+          for (i = 0; i < N2; i++) {
+            if (entries[i] === 0 && L.isSingle(dom[i]) && (pass === 1 || dom[i] === t.preferMask)) {
+              return {
+                cell: i, value: L.lowBit(dom[i]), level: level,
+                reason: chain === 0 ? t.reasons[level] : 'Erst durch mehrere Schlussfolgerungen nacheinander bleibt hier nur ein Wert übrig.'
+              };
+            }
+          }
+        }
+      }
+    }
+    for (i = 0; i < N2; i++) {
+      if (entries[i] === 0 && (!t.preferMask || (1 << p.solution[i]) === t.preferMask)) {
+        return { cell: i, value: p.solution[i], level: -1, reason: 'Hier hilft einfaches Schlussfolgern nicht weiter. Probiere eine Annahme und prüfe, ob sie zu einem Widerspruch führt.' };
+      }
+    }
+    return null;
+  };
+
+  L.generate = function (type, opts) { return L.types[type].generate(opts); };
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
+/* Zahlen-Gitter (Futoshiki): Zahlen 1..n je Zeile/Spalte einmal, dazu Ungleichheitszeichen. */
+(function (root) {
+  'use strict';
+  var L = root.L4M, hi = L.highBit, lo = L.lowBit;
+  var T = {
+    id: 'numbers', name: 'Zahlen-Gitter', maxLevel: 2, cycle: false, preferMask: 0,
+    reasons: [
+      'Alle anderen Zahlen stehen schon in der Zeile oder Spalte dieses Feldes.',
+      'In einer Zeile oder Spalte kann eine bestimmte Zahl nur noch in diesem Feld stehen.',
+      'Die Ungleichheitszeichen lassen für dieses Feld nur eine Zahl zu.'
+    ]
+  };
+  T.fullMask = function (p) { return (1 << (p.n + 1)) - 2; };
+  T.valueCount = function (p) { return p.n; };
+  T.rules = function (p) {
+    return 'Jede Zahl von 1 bis ' + p.n + ' steht in jeder Zeile und Spalte genau einmal. Die Spitze eines Zeichens zeigt auf die kleinere Zahl.';
+  };
+
+  T.propagate = function (p, dom, level, once) {
+    var n = p.n, N2 = n * n, changed = true, i, j, k, m, r, c, u, v, bit, cnt, last, q, a, b;
+    while (changed) {
+      changed = false;
+      for (i = 0; i < N2; i++) {
+        m = dom[i];
+        if (m === 0) return false;
+        if ((m & (m - 1)) === 0) {
+          r = (i / n) | 0; c = i % n;
+          for (k = 0; k < n; k++) {
+            j = r * n + k;
+            if (j !== i && (dom[j] & m)) { dom[j] &= ~m; if (!dom[j]) return false; changed = true; }
+            j = k * n + c;
+            if (j !== i && (dom[j] & m)) { dom[j] &= ~m; if (!dom[j]) return false; changed = true; }
+          }
+        }
+      }
+      if (level >= 1) {
+        for (u = 0; u < 2 * n; u++) {
+          for (v = 1; v <= n; v++) {
+            bit = 1 << v; cnt = 0; last = -1;
+            for (k = 0; k < n; k++) {
+              j = u < n ? u * n + k : k * n + (u - n);
+              if (dom[j] & bit) { cnt++; last = j; }
+            }
+            if (cnt === 0) return false;
+            if (cnt === 1 && dom[last] !== bit) { dom[last] = bit; changed = true; }
+          }
+        }
+      }
+      if (level >= 2) {
+        for (q = 0; q < p.ineq.length; q++) {
+          a = p.ineq[q][0]; b = p.ineq[q][1]; /* Wert a < Wert b */
+          if (!dom[a] || !dom[b]) return false;
+          m = dom[a] & ((1 << hi(dom[b])) - 1);
+          if (m !== dom[a]) { dom[a] = m; changed = true; }
+          if (!dom[a]) return false;
+          m = dom[b] & ~((2 << lo(dom[a])) - 1);
+          if (m !== dom[b]) { dom[b] = m; changed = true; }
+          if (!dom[b]) return false;
+        }
+      }
+      if (once) break;
+    }
+    return true;
+  };
+
+  function latin(n, rng) {
+    var g = new Array(n * n).fill(0);
+    function rec(i) {
+      if (i === n * n) return true;
+      var r = (i / n) | 0, c = i % n, vals = [], v, k, ok;
+      for (v = 1; v <= n; v++) vals.push(v);
+      rng.shuffle(vals);
+      for (var x = 0; x < vals.length; x++) {
+        v = vals[x]; ok = true;
+        for (k = 0; k < c; k++) if (g[r * n + k] === v) { ok = false; break; }
+        if (ok) for (k = 0; k < r; k++) if (g[k * n + c] === v) { ok = false; break; }
+        if (!ok) continue;
+        g[i] = v;
+        if (rec(i + 1)) return true;
+      }
+      g[i] = 0;
+      return false;
+    }
+    rec(0);
+    return g;
+  }
+
+  /* o: {n, diff, seed}. Alle Hinweise vorgeben, dann zufällig streichen, solange ohne Raten lösbar. */
+  T.generate = function (o) {
+    var n = o.n, rng = L.makeRng(o.seed), sol = latin(n, rng), all = [], i, r, c, k;
+    for (r = 0; r < n; r++) for (c = 0; c < n; c++) {
+      i = r * n + c;
+      if (c < n - 1) all.push(sol[i] < sol[i + 1] ? [i, i + 1] : [i + 1, i]);
+      if (r < n - 1) all.push(sol[i] < sol[i + n] ? [i, i + n] : [i + n, i]);
+    }
+    var keep = all.map(function () { return true; });
+    var p = { type: 'numbers', n: n, diff: o.diff, givens: sol.slice(), ineq: all.slice(), solution: sol };
+    function rebuild() { p.ineq = all.filter(function (_, q) { return keep[q]; }); }
+    var clues = [];
+    for (i = 0; i < n * n; i++) clues.push({ g: i });
+    for (k = 0; k < all.length; k++) clues.push({ q: k });
+    rng.shuffle(clues);
+    var target = { easy: 0.5, medium: 0.7, hard: 1 }[o.diff] * clues.length, removed = 0, cl, old;
+    for (k = 0; k < clues.length && removed < target; k++) {
+      cl = clues[k];
+      if (cl.g !== undefined) {
+        old = p.givens[cl.g]; p.givens[cl.g] = 0;
+        if (L.solvedByPropagation(p)) removed++; else p.givens[cl.g] = old;
+      } else {
+        keep[cl.q] = false; rebuild();
+        if (L.solvedByPropagation(p)) removed++; else { keep[cl.q] = true; rebuild(); }
+      }
+    }
+    return p;
+  };
+
+  L.register(T);
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
+/* Symbol-Gitter: Kreis (1) oder Quadrat (2) je Feld.
+   Randzahlen = Anzahl der Kreise je Zeile/Spalte. Nie drei gleiche Symbole in Reihe. */
+(function (root) {
+  'use strict';
+  var L = root.L4M;
+  var T = {
+    id: 'symbols', name: 'Symbol-Gitter', maxLevel: 1, cycle: true, preferMask: 0,
+    reasons: [
+      'Drei gleiche Symbole nebeneinander sind verboten. Deshalb bleibt hier nur ein Symbol übrig.',
+      'Die Randzahl dieser Zeile oder Spalte legt dieses Feld fest.'
+    ]
+  };
+  T.fullMask = function () { return 6; }; /* Bits 1 (Kreis) und 2 (Quadrat) */
+  T.valueCount = function () { return 2; };
+  T.rules = function () {
+    return 'Die Zahlen am Rand zeigen, wie viele Kreise in der Zeile oder Spalte stehen. Nie mehr als zwei gleiche Symbole direkt nebeneinander.';
+  };
+
+  var cache = {};
+  function lines(n) {
+    if (cache[n]) return cache[n];
+    var rows = [], cols = [], r, c, k, trip = [], all;
+    for (r = 0; r < n; r++) {
+      var row = [], col = [];
+      for (c = 0; c < n; c++) { row.push(r * n + c); col.push(c * n + r); }
+      rows.push(row); cols.push(col);
+    }
+    all = rows.concat(cols);
+    all.forEach(function (ln) { for (k = 0; k + 2 < n; k++) trip.push([ln[k], ln[k + 1], ln[k + 2]]); });
+    return (cache[n] = { all: all, trip: trip });
+  }
+
+  T.propagate = function (p, dom, level, once) {
+    var n = p.n, N2 = n * n, I = lines(n), changed = true, i, t, k, x, y, z, tr, li, ln, target, fixed, poss, m;
+    while (changed) {
+      changed = false;
+      for (i = 0; i < N2; i++) if (dom[i] === 0) return false;
+      for (t = 0; t < I.trip.length; t++) {
+        tr = I.trip[t];
+        for (k = 0; k < 3; k++) {
+          x = tr[k]; y = tr[(k + 1) % 3]; z = tr[(k + 2) % 3];
+          if ((dom[x] & (dom[x] - 1)) === 0 && dom[x] === dom[y] && (dom[z] & dom[x])) {
+            dom[z] &= ~dom[x];
+            if (!dom[z]) return false;
+            changed = true;
+          }
+        }
+      }
+      if (level >= 1) {
+        for (li = 0; li < 2 * n; li++) {
+          ln = I.all[li];
+          target = li < n ? p.rowC[li] : p.colC[li - n];
+          fixed = 0; poss = 0;
+          for (k = 0; k < n; k++) { m = dom[ln[k]]; if (m === 2) fixed++; if (m & 2) poss++; }
+          if (fixed > target || poss < target) return false;
+          if (poss > fixed) {
+            if (fixed === target) {
+              for (k = 0; k < n; k++) if (dom[ln[k]] === 6) { dom[ln[k]] = 4; changed = true; }
+            } else if (poss === target) {
+              for (k = 0; k < n; k++) if (dom[ln[k]] === 6) { dom[ln[k]] = 2; changed = true; }
+            }
+          }
+        }
+      }
+      if (once) break;
+    }
+    return true;
+  };
+
+  function fill(n, rng) {
+    var g = new Array(n * n).fill(0);
+    function rec(i) {
+      if (i === n * n) return true;
+      var r = (i / n) | 0, c = i % n, vals = rng.shuffle([1, 2]), x, v;
+      for (x = 0; x < 2; x++) {
+        v = vals[x];
+        if (c >= 2 && g[i - 1] === v && g[i - 2] === v) continue;
+        if (r >= 2 && g[i - n] === v && g[i - 2 * n] === v) continue;
+        g[i] = v;
+        if (rec(i + 1)) return true;
+      }
+      g[i] = 0;
+      return false;
+    }
+    rec(0);
+    return g;
+  }
+
+  /* o: {n, diff, seed}. Randzahlen bleiben immer; Vorgaben werden gestrichen, solange ohne Raten lösbar. */
+  T.generate = function (o) {
+    var n = o.n, rng = L.makeRng(o.seed), sol = fill(n, rng), r, c, i, k;
+    var rowC = [], colC = [];
+    for (r = 0; r < n; r++) { rowC.push(0); colC.push(0); }
+    for (r = 0; r < n; r++) for (c = 0; c < n; c++) if (sol[r * n + c] === 1) { rowC[r]++; colC[c]++; }
+    var p = { type: 'symbols', n: n, diff: o.diff, givens: sol.slice(), rowC: rowC, colC: colC, solution: sol };
+    var order = [];
+    for (i = 0; i < n * n; i++) order.push(i);
+    rng.shuffle(order);
+    var target = { easy: 0.45, medium: 0.65, hard: 1 }[o.diff] * n * n, removed = 0, old;
+    for (k = 0; k < order.length && removed < target; k++) {
+      i = order[k]; old = p.givens[i]; p.givens[i] = 0;
+      if (L.solvedByPropagation(p)) removed++; else p.givens[i] = old;
+    }
+    return p;
+  };
+
+  L.register(T);
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
+/* Bereichs-Gitter: In jeder Zeile, Spalte und Zone genau ein Stern; Sterne berühren sich nicht.
+   Feldwerte: 1 = kein Stern, 2 = Stern. */
+(function (root) {
+  'use strict';
+  var L = root.L4M;
+  var STAR = 4, NO = 2;
+  var T = {
+    id: 'stars', name: 'Bereichs-Gitter', maxLevel: 2, cycle: true, preferMask: STAR,
+    reasons: [
+      'Rund um die schon gesetzten Sterne bleibt hier nur noch eine Möglichkeit.',
+      'In einer Zeile, Spalte oder Zone passt der Stern nur noch in dieses Feld.',
+      'Mehrere Zonen, Zeilen oder Spalten teilen sich dieselben Felder. Daraus folgt dieses Feld.'
+    ]
+  };
+  T.fullMask = function () { return 6; };
+  T.valueCount = function () { return 2; };
+  T.rules = function () {
+    return 'In jeder Zeile, jeder Spalte und jeder farbigen Zone steht genau ein Stern. Sterne berühren sich nie, auch nicht diagonal. Mit dem Punkt markierst du Felder ohne Stern.';
+  };
+
+  var cache = new WeakMap();
+  function info(p) {
+    var I = cache.get(p);
+    if (I) return I;
+    var n = p.n, cells = [[], [], []], unitOf = [[], [], []], nb = [], f, u, i, r, c, dr, dc;
+    for (f = 0; f < 3; f++) for (u = 0; u < n; u++) cells[f].push([]);
+    for (i = 0; i < n * n; i++) {
+      r = (i / n) | 0; c = i % n;
+      unitOf[0][i] = r; unitOf[1][i] = c; unitOf[2][i] = p.regions[i];
+      cells[0][r].push(i); cells[1][c].push(i); cells[2][p.regions[i]].push(i);
+      nb[i] = [];
+      for (dr = -1; dr <= 1; dr++) for (dc = -1; dc <= 1; dc++) {
+        if ((dr || dc) && r + dr >= 0 && r + dr < n && c + dc >= 0 && c + dc < n) nb[i].push((r + dr) * n + c + dc);
+      }
+    }
+    I = { cells: cells, unitOf: unitOf, nb: nb };
+    cache.set(p, I);
+    return I;
+  }
+
+  /* Wenn k Einheiten der Art A ihre Sterne nur in k Einheiten der Art B haben können,
+     dürfen in diesen B-Einheiten keine anderen Felder einen Stern tragen. */
+  function pigeon(I, dom, n) {
+    var changed = 0, A, B, u, S, b, k, j, m, un, sz, uc, cells, touch;
+    for (A = 0; A < 3; A++) for (B = 0; B < 3; B++) {
+      if (A === B) continue;
+      touch = [];
+      for (u = 0; u < n; u++) {
+        m = 0; cells = I.cells[A][u];
+        for (k = 0; k < cells.length; k++) if (dom[cells[k]] & STAR) m |= 1 << I.unitOf[B][cells[k]];
+        touch.push(m);
+      }
+      for (S = 1; S < (1 << n); S++) {
+        un = 0; sz = 0;
+        for (u = 0; u < n; u++) if ((S >> u) & 1) { un |= touch[u]; sz++; }
+        uc = L.popcount(un);
+        if (uc < sz) return -1;
+        if (uc === sz) {
+          for (b = 0; b < n; b++) {
+            if (!((un >> b) & 1)) continue;
+            cells = I.cells[B][b];
+            for (k = 0; k < cells.length; k++) {
+              j = cells[k];
+              if (!((S >> I.unitOf[A][j]) & 1) && (dom[j] & STAR)) {
+                dom[j] &= ~STAR;
+                if (!dom[j]) return -1;
+                changed = 1;
+              }
+            }
+          }
+        }
+      }
+    }
+    return changed;
+  }
+
+  T.propagate = function (p, dom, level, once) {
+    var I = info(p), n = p.n, N2 = n * n, changed = true, i, j, k, f, u, cells, cnt, last, res;
+    while (changed) {
+      changed = false;
+      for (i = 0; i < N2; i++) {
+        if (dom[i] === 0) return false;
+        if (dom[i] !== STAR) continue;
+        for (k = 0; k < I.nb[i].length; k++) {
+          j = I.nb[i][k];
+          if (dom[j] & STAR) { dom[j] &= ~STAR; if (!dom[j]) return false; changed = true; }
+        }
+        for (f = 0; f < 3; f++) {
+          cells = I.cells[f][I.unitOf[f][i]];
+          for (k = 0; k < cells.length; k++) {
+            j = cells[k];
+            if (j !== i && (dom[j] & STAR)) { dom[j] &= ~STAR; if (!dom[j]) return false; changed = true; }
+          }
+        }
+      }
+      if (level >= 1) {
+        for (f = 0; f < 3; f++) for (u = 0; u < n; u++) {
+          cells = I.cells[f][u]; cnt = 0; last = -1;
+          for (k = 0; k < cells.length; k++) if (dom[cells[k]] & STAR) { cnt++; last = cells[k]; }
+          if (cnt === 0) return false;
+          if (cnt === 1 && dom[last] !== STAR) { dom[last] = STAR; changed = true; }
+        }
+      }
+      if (level >= 2) {
+        res = pigeon(I, dom, n);
+        if (res < 0) return false;
+        if (res > 0) changed = true;
+      }
+      if (once) break;
+    }
+    return true;
+  };
+
+  function perm(n, rng) {
+    var cols = [], used = [];
+    function rec(r) {
+      if (r === n) return true;
+      var order = [], x, c;
+      for (x = 0; x < n; x++) order.push(x);
+      rng.shuffle(order);
+      for (x = 0; x < n; x++) {
+        c = order[x];
+        if (used[c] || (r > 0 && Math.abs(c - cols[r - 1]) < 2)) continue;
+        used[c] = true; cols[r] = c;
+        if (rec(r + 1)) return true;
+        used[c] = false;
+      }
+      return false;
+    }
+    rec(0);
+    return cols;
+  }
+
+  function grow(n, cols, rng) {
+    var reg = new Array(n * n).fill(-1), ids = [], i, r, c, left = n * n - n, cand, nbr, pick;
+    for (i = 0; i < n; i++) ids.push(i);
+    rng.shuffle(ids);
+    for (r = 0; r < n; r++) reg[r * n + cols[r]] = ids[r];
+    function neighbours(i) {
+      var rr = (i / n) | 0, cc = i % n, out = [];
+      if (rr > 0 && reg[i - n] >= 0) out.push(reg[i - n]);
+      if (rr < n - 1 && reg[i + n] >= 0) out.push(reg[i + n]);
+      if (cc > 0 && reg[i - 1] >= 0) out.push(reg[i - 1]);
+      if (cc < n - 1 && reg[i + 1] >= 0) out.push(reg[i + 1]);
+      return out;
+    }
+    while (left > 0) {
+      cand = [];
+      for (i = 0; i < n * n; i++) if (reg[i] < 0 && neighbours(i).length) cand.push(i);
+      pick = cand[rng.int(cand.length)];
+      nbr = neighbours(pick);
+      reg[pick] = nbr[rng.int(nbr.length)];
+      left--;
+    }
+    return reg;
+  }
+
+  /* o: {n, diff, seed}. Zonen-Layout so lange würfeln, bis es genau eine Lösung hat
+     (bevorzugt eine, die ohne Raten lösbar ist). Leichtere Stufen bekommen Start-Sterne. */
+  T.generate = function (o) {
+    var n = o.n, rng = L.makeRng(o.seed), attempt, cols, p, sol, fallback = null, i, r;
+    for (attempt = 0; attempt < 30000; attempt++) {
+      cols = perm(n, rng);
+      p = { type: 'stars', n: n, diff: o.diff, givens: new Array(n * n).fill(0), regions: grow(n, cols, rng), solution: null };
+      sol = L.findSolutions(p, 2);
+      if (sol.length !== 1) continue;
+      p.solution = sol[0];
+      if (L.solvedByPropagation(p)) { fallback = p; break; }
+      if (!fallback) fallback = p;
+      if (attempt >= 800) break;
+    }
+    p = fallback;
+    var stars = [];
+    for (i = 0; i < n * n; i++) if (p.solution[i] === 2) stars.push(i);
+    rng.shuffle(stars);
+    var give = { easy: 2, medium: 1, hard: 0 }[o.diff];
+    for (r = 0; r < give; r++) p.givens[stars[r]] = 2;
+    return p;
+  };
+
+  L.register(T);
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
+/* Speicher: Einstellungen, gelöste Level, Bestzeiten. Fällt ohne localStorage still auf den Arbeitsspeicher zurück. */
+(function (root) {
+  'use strict';
+  var L = root.L4M, KEY = 'logik4me:v1';
+  var data = null;
+
+  function fresh() { return { settings: { dark: null, sound: true, timer: true, errors: true }, levels: {}, best: {} }; }
+  function load() {
+    if (data) return data;
+    data = fresh();
+    try {
+      var raw = root.localStorage.getItem(KEY);
+      if (raw) {
+        var d = JSON.parse(raw);
+        data.settings = Object.assign(data.settings, d.settings || {});
+        data.levels = d.levels || {};
+        data.best = d.best || {};
+      }
+    } catch (e) { /* ohne Speicher weiterspielen */ }
+    return data;
+  }
+  function save() { try { root.localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) { /* ignorieren */ } }
+
+  L.store = {
+    settings: function () { return load().settings; },
+    setSetting: function (k, v) { load().settings[k] = v; save(); },
+    levelTime: function (type, idx) { return load().levels[type + ':' + idx] || null; },
+    bestTime: function (type, diff) { return load().best[type + ':' + diff] || null; },
+    /* meta: {mode, type, idx}, diff, ms → {isBest, best} */
+    recordWin: function (meta, diff, ms) {
+      var d = load(), bk = meta.type + ':' + diff, prev = d.best[bk], isBest = !prev || ms < prev;
+      if (isBest) d.best[bk] = ms;
+      if (meta.mode === 'level') {
+        var lk = meta.type + ':' + meta.idx;
+        if (!d.levels[lk] || ms < d.levels[lk]) d.levels[lk] = ms;
+      }
+      save();
+      return { isBest: isBest, best: d.best[bk] };
+    },
+    reset: function () { var s = load().settings; data = fresh(); data.settings = s; save(); }
+  };
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
+/* Ruhige, kurze Töne mit Web Audio. Startet erst nach der ersten Berührung. */
+(function (root) {
+  'use strict';
+  var L = root.L4M, ctx = null;
+
+  function tone(freq, start, dur, vol) {
+    var o = ctx.createOscillator(), g = ctx.createGain(), t = ctx.currentTime + start;
+    o.type = 'sine'; o.frequency.value = freq;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol, t + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(ctx.destination);
+    o.start(t); o.stop(t + dur + 0.05);
+  }
+  var SOUNDS = {
+    tap:  function () { tone(440, 0, 0.12, 0.05); },
+    bad:  function () { tone(196, 0, 0.22, 0.06); },
+    hint: function () { tone(523, 0, 0.18, 0.05); tone(659, 0.12, 0.2, 0.04); },
+    win:  function () { [523, 659, 784, 1046].forEach(function (f, i) { tone(f, i * 0.16, 0.5, 0.06); }); }
+  };
+
+  L.audio = {
+    play: function (name) {
+      if (!L.store.settings().sound) return;
+      try {
+        if (!ctx) { var AC = root.AudioContext || root.webkitAudioContext; if (!AC) return; ctx = new AC(); }
+        if (ctx.state === 'suspended') ctx.resume();
+        SOUNDS[name]();
+      } catch (e) { /* Ton ist optional */ }
+    }
+  };
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
+/* Zeichnet das Gitter als SVG. Alle Farben kommen aus CSS-Variablen (Hell/Dunkel). */
+(function (root) {
+  'use strict';
+  var L = root.L4M, P = 100, R = L.render = {};
+
+  function starPoints(cx, cy, ro, ri) {
+    var pts = [], k, a, r;
+    for (k = 0; k < 10; k++) {
+      a = -Math.PI / 2 + k * Math.PI / 5; r = k % 2 ? ri : ro;
+      pts.push((cx + r * Math.cos(a)).toFixed(1) + ',' + (cy + r * Math.sin(a)).toFixed(1));
+    }
+    return pts.join(' ');
+  }
+
+  /* Symbol für Wert v, zentriert bei (cx, cy). cls: given | mine | bad */
+  R.glyph = function (type, v, cx, cy, cls) {
+    if (type === 'numbers') return '<text class="num ' + cls + '" x="' + cx + '" y="' + cy + '" dy=".35em">' + v + '</text>';
+    if (type === 'symbols') {
+      return v === 1
+        ? '<circle class="sym-o ' + cls + '" cx="' + cx + '" cy="' + cy + '" r="30"/>'
+        : '<rect class="sym-q ' + cls + '" x="' + (cx - 27) + '" y="' + (cy - 27) + '" width="54" height="54" rx="8"/>';
+    }
+    return v === 2
+      ? '<polygon class="star ' + cls + '" points="' + starPoints(cx, cy, 38, 16) + '"/>'
+      : '<circle class="dot ' + cls + '" cx="' + cx + '" cy="' + cy + '" r="8"/>';
+  };
+
+  R.label = function (type, v) {
+    if (type === 'numbers') return 'Zahl ' + v;
+    if (type === 'symbols') return v === 1 ? 'Kreis' : 'Quadrat';
+    return v === 2 ? 'Stern' : 'Kein Stern';
+  };
+
+  function chevron(a, b, n) {
+    /* a < b (Werte). Spitze zeigt auf die kleinere Zahl. */
+    var cx, cy, d;
+    if (b === a + 1) { cx = (b % n) * P; cy = ((a / n) | 0) * P + 50; d = 'M' + (cx + 7) + ' ' + (cy - 14) + 'L' + (cx - 7) + ' ' + cy + 'L' + (cx + 7) + ' ' + (cy + 14); }
+    else if (a === b + 1) { cx = (a % n) * P; cy = ((a / n) | 0) * P + 50; d = 'M' + (cx - 7) + ' ' + (cy - 14) + 'L' + (cx + 7) + ' ' + cy + 'L' + (cx - 7) + ' ' + (cy + 14); }
+    else if (b === a + n) { cx = (a % n) * P + 50; cy = ((b / n) | 0) * P; d = 'M' + (cx - 14) + ' ' + (cy + 7) + 'L' + cx + ' ' + (cy - 7) + 'L' + (cx + 14) + ' ' + (cy + 7); }
+    else { cx = (a % n) * P + 50; cy = ((a / n) | 0) * P; d = 'M' + (cx - 14) + ' ' + (cy - 7) + 'L' + cx + ' ' + (cy + 7) + 'L' + (cx + 14) + ' ' + (cy - 7); }
+    return '<path class="ineq" d="' + d + '"/>';
+  }
+
+  /* v: {p, entries, sel, hint, showErrors} */
+  R.draw = function (svg, v) {
+    var p = v.p, n = p.n, type = p.type, out = [], i, r, c, x, y, cls, val, given, bad, glyphCls, inset, size, m0, m1;
+    if (type === 'symbols') { m0 = 70; m1 = 6; } else { m0 = 6; m1 = 6; }
+    svg.setAttribute('viewBox', (-m0) + ' ' + (-m0) + ' ' + (n * P + m0 + m1) + ' ' + (n * P + m0 + m1));
+    inset = type === 'numbers' ? 12 : 0; size = P - 2 * inset;
+
+    for (i = 0; i < n * n; i++) {
+      r = (i / n) | 0; c = i % n; x = c * P + inset; y = r * P + inset;
+      val = v.entries[i]; given = p.givens[i] !== 0;
+      bad = v.showErrors && L.isError(p, v.entries, i);
+      cls = 'cb' + (type === 'stars' ? ' reg' + p.regions[i] : '') + (given ? ' g' : '') + (bad ? ' e' : '') + (v.hint === i ? ' h' : '');
+      out.push('<g class="cell" data-i="' + i + '"><rect class="' + cls + '" x="' + x + '" y="' + y + '" width="' + size + '" height="' + size + '" rx="' + (type === 'numbers' ? 14 : 0) + '"/>');
+      if (val) {
+        glyphCls = bad ? 'bad' : (given ? 'given' : 'mine');
+        out.push(R.glyph(type, val, c * P + 50, r * P + 50, glyphCls));
+      }
+      out.push('</g>');
+    }
+    if (type === 'numbers') p.ineq.forEach(function (q) { out.push(chevron(q[0], q[1], n)); });
+    if (type === 'symbols') {
+      for (i = 0; i < n; i++) {
+        out.push('<text class="clue" x="' + (i * P + 50) + '" y="-35" dy=".35em">' + p.colC[i] + '</text>');
+        out.push('<text class="clue" x="-35" y="' + (i * P + 50) + '" dy=".35em">' + p.rowC[i] + '</text>');
+      }
+    }
+    if (type !== 'numbers') {
+      /* Gitterlinien dünn, Rand und Zonengrenzen dick */
+      var lines = [];
+      for (i = 1; i < n; i++) lines.push('M' + (i * P) + ' 0V' + (n * P) + 'M0 ' + (i * P) + 'H' + (n * P));
+      out.push('<path class="grid" d="' + lines.join('') + '"/>');
+      if (type === 'stars') {
+        var bd = [];
+        for (r = 0; r < n; r++) for (c = 0; c < n; c++) {
+          i = r * n + c;
+          if (c < n - 1 && p.regions[i] !== p.regions[i + 1]) bd.push('M' + ((c + 1) * P) + ' ' + (r * P) + 'v' + P);
+          if (r < n - 1 && p.regions[i] !== p.regions[i + n]) bd.push('M' + (c * P) + ' ' + ((r + 1) * P) + 'h' + P);
+        }
+        out.push('<path class="zone" d="' + bd.join('') + '"/>');
+      }
+      out.push('<rect class="frame" x="0" y="0" width="' + (n * P) + '" height="' + (n * P) + '"/>');
+    }
+    if (v.sel >= 0) {
+      r = (v.sel / n) | 0; c = v.sel % n;
+      out.push('<rect class="sel" x="' + (c * P + inset + 3) + '" y="' + (r * P + inset + 3) + '" width="' + (size - 6) + '" height="' + (size - 6) + '" rx="' + (type === 'numbers' ? 12 : 2) + '"/>');
+    }
+    svg.innerHTML = out.join('');
+  };
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
+/* Spielzustand: Eingaben, Rückgängig, Hinweis, Timer, Gewinnerkennung. Kein DOM-Zugriff. */
+(function (root) {
+  'use strict';
+  var L = root.L4M, S = null;
+  var G = L.game = { onChange: null, onTick: null, onWin: null };
+
+  function now() { return Date.now(); }
+  function change() { if (G.onChange) G.onChange(); }
+  function tick() { if (G.onTick && S) G.onTick(G.elapsed()); }
+  function type() { return L.types[S.p.type]; }
+  function isGiven(i) { return S.p.givens[i] !== 0; }
+
+  G.state = function () { return S; };
+  G.elapsed = function () { return S ? S.acc + (S.t0 ? now() - S.t0 : 0) : 0; };
+
+  G.start = function (p, meta) {
+    G.stop();
+    S = { p: p, meta: meta, entries: p.givens.slice(), sel: -1, hist: [], hint: null, msg: '', acc: 0, t0: now(), done: false, timer: setInterval(tick, 250) };
+    change(); tick();
+  };
+  G.stop = function () { if (S && S.timer) clearInterval(S.timer); S = null; };
+  G.restart = function () {
+    if (!S) return;
+    var p = S.p, meta = S.meta;
+    G.start(p, meta);
+  };
+  G.pause = function () { if (S && S.t0) { S.acc += now() - S.t0; S.t0 = null; } };
+  G.resume = function () { if (S && !S.done && S.t0 === null) S.t0 = now(); };
+
+  function place(i, v) {
+    var p = S.p;
+    S.hist.push({ i: i, from: S.entries[i] });
+    S.entries[i] = v; S.hint = null; S.msg = '';
+    if (v && L.isError(p, S.entries, i) && L.store.settings().errors) L.audio.play('bad'); else L.audio.play('tap');
+    if (L.isSolved(p, S.entries)) finish();
+    change();
+  }
+
+  function finish() {
+    S.done = true; S.sel = -1;
+    if (S.t0) { S.acc += now() - S.t0; S.t0 = null; }
+    clearInterval(S.timer);
+    var ms = S.acc, rec = L.store.recordWin(S.meta, S.p.diff, ms);
+    L.audio.play('win');
+    if (G.onWin) G.onWin({ ms: ms, isBest: rec.isBest, best: rec.best, meta: S.meta, p: S.p });
+  }
+
+  G.tap = function (i) {
+    if (!S || S.done) return;
+    var same = S.sel === i;
+    S.sel = i;
+    if (same && type().cycle && !isGiven(i)) place(i, (S.entries[i] + 1) % (type().valueCount(S.p) + 1));
+    else change();
+  };
+
+  G.setValue = function (v) {
+    if (!S || S.done || S.sel < 0 || isGiven(S.sel)) return;
+    if (S.entries[S.sel] === v) v = 0;
+    if (S.entries[S.sel] === v) return;
+    place(S.sel, v);
+  };
+
+  G.undo = function () {
+    if (!S || S.done || !S.hist.length) return;
+    var h = S.hist.pop();
+    S.entries[h.i] = h.from; S.sel = h.i; S.hint = null; S.msg = '';
+    change();
+  };
+
+  G.move = function (dr, dc) {
+    if (!S || S.done) return;
+    var n = S.p.n, r, c;
+    if (S.sel < 0) { S.sel = 0; change(); return; }
+    r = Math.min(n - 1, Math.max(0, ((S.sel / n) | 0) + dr));
+    c = Math.min(n - 1, Math.max(0, (S.sel % n) + dc));
+    S.sel = r * n + c; change();
+  };
+
+  /* Erster Druck: Feld markieren und Regel nennen. Zweiter Druck auf denselben Hinweis: Wert nennen. */
+  G.hint = function () {
+    if (!S || S.done) return;
+    var p = S.p, i, wrong = -1;
+    for (i = 0; i < p.n * p.n; i++) if (L.isError(p, S.entries, i)) { wrong = i; break; }
+    if (wrong >= 0) {
+      S.hint = { cell: wrong, reveal: false }; S.sel = wrong;
+      S.msg = 'Dieses Feld ist falsch. Korrigiere es zuerst.';
+      L.audio.play('hint'); change(); return;
+    }
+    if (S.hint && S.hint.value && !S.hint.reveal) {
+      S.hint.reveal = true;
+      S.msg = 'Gesucht: ' + L.render.label(p.type, S.hint.value) + '. ' + S.hint.reason;
+      change(); return;
+    }
+    var h = L.findHint(p, S.entries);
+    if (!h) return;
+    S.hint = { cell: h.cell, value: h.value, reason: h.reason, reveal: false };
+    S.sel = h.cell;
+    S.msg = h.reason + ' (Nochmal „Hinweis“ tippen verrät den Wert.)';
+    L.audio.play('hint'); change();
+  };
+
+  G.view = function () {
+    return S && { p: S.p, entries: S.entries, sel: S.sel, hint: S.hint ? S.hint.cell : -1, showErrors: L.store.settings().errors, msg: S.msg, done: S.done, canUndo: S.hist.length > 0 };
+  };
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
+/* App: Bildschirme, Menüs, Einstellungen, Eingabe. */
+(function () {
+  'use strict';
+  var L = window.L4M, G = L.game, R = L.render, S = L.store;
+  function $(id) { return document.getElementById(id); }
+
+  var TYPES = ['numbers', 'symbols', 'stars'];
+  var INFO = { numbers: { sizes: [4, 6] }, symbols: { sizes: [6, 8] }, stars: { sizes: [5, 7] } };
+  var DIFFS = [['easy', 'Leicht'], ['medium', 'Mittel'], ['hard', 'Schwer']];
+  var DIFF_LABEL = { easy: 'Leicht', medium: 'Mittel', hard: 'Schwer' };
+  var DOTS = { easy: '●○○', medium: '●●○', hard: '●●●' };
+  var TITLES = { menu: 'Logik4Me', levels: 'Level-Reihe', random: 'Zufallsrätsel', settings: 'Einstellungen', game: '' };
+  var cur = 'menu', ctx = null, rnd = { type: 'numbers', size: 0, diff: 'easy' };
+
+  function fmt(ms) {
+    var s = Math.floor(ms / 1000), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), r = s % 60;
+    function z(x) { return (x < 10 ? '0' : '') + x; }
+    return (h ? h + ':' + z(m) : z(m)) + ':' + z(r);
+  }
+  function name(type) { return L.types[type].name; }
+
+  /* ---------- Theme & Einstellungen ---------- */
+  function isDark() {
+    var d = S.settings().dark;
+    if (d === null) d = !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+    return d;
+  }
+  function applyTheme() {
+    var d = isDark();
+    document.documentElement.setAttribute('data-theme', d ? 'dark' : 'light');
+    var meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute('content', d ? '#241d1a' : '#f3e8d3');
+  }
+  function syncSettings() {
+    var s = S.settings();
+    $('set-dark').checked = isDark(); $('set-sound').checked = s.sound;
+    $('set-timer').checked = s.timer; $('set-errors').checked = s.errors;
+  }
+
+  /* ---------- Navigation ---------- */
+  function show(screen) {
+    cur = screen;
+    ['menu', 'levels', 'random', 'game', 'settings'].forEach(function (n) { $('screen-' + n).hidden = n !== screen; });
+    $('btn-back').hidden = screen === 'menu';
+    $('timer').hidden = !(screen === 'game' && S.settings().timer);
+    $('bar-title').textContent = screen === 'game' ? name(ctx.type) : TITLES[screen];
+    if (screen === 'levels') renderLevels();
+    if (screen === 'random') renderRandom();
+    if (screen === 'settings') syncSettings();
+    window.scrollTo(0, 0);
+  }
+  function back() {
+    if (cur === 'game') { G.stop(); $('win').hidden = true; show(ctx.mode === 'level' ? 'levels' : 'random'); }
+    else show('menu');
+  }
+
+  /* ---------- Level-Reihe ---------- */
+  function renderLevels() {
+    var html = '';
+    TYPES.forEach(function (t) {
+      html += '<div class="lv-title">' + name(t) + '</div><div class="lv-grid">';
+      (window.L4M_LEVELS[t] || []).forEach(function (p, i) {
+        var tm = S.levelTime(t, i);
+        html += '<button class="lv' + (tm ? ' done' : '') + '" data-t="' + t + '" data-i="' + i + '">' +
+          '<span class="ln">' + (i + 1) + '</span><span class="ls">' + p.n + '×' + p.n + '</span>' +
+          '<span class="ld" aria-label="' + DIFF_LABEL[p.diff] + '">' + DOTS[p.diff] + '</span>' +
+          (tm ? '<span class="lt">✓ ' + fmt(tm) + '</span>' : '') + '</button>';
+      });
+      html += '</div>';
+    });
+    $('level-list').innerHTML = html;
+    var tb = '<table class="best"><tr><th></th>' + DIFFS.map(function (d) { return '<th>' + d[1] + '</th>'; }).join('') + '</tr>';
+    TYPES.forEach(function (t) {
+      tb += '<tr><td>' + name(t) + '</td>' + DIFFS.map(function (d) { var b = S.bestTime(t, d[0]); return '<td>' + (b ? fmt(b) : '–') + '</td>'; }).join('') + '</tr>';
+    });
+    $('best-table').innerHTML = tb + '</table>';
+  }
+
+  /* ---------- Zufallsrätsel ---------- */
+  function seg(id, items, selected, onPick) {
+    var el = $(id);
+    el.innerHTML = items.map(function (it, i) { return '<button data-k="' + i + '" aria-pressed="' + (i === selected) + '">' + it + '</button>'; }).join('');
+    el.onclick = function (e) { var b = e.target.closest('button'); if (b) onPick(+b.getAttribute('data-k')); };
+  }
+  function renderRandom() {
+    seg('rnd-type', TYPES.map(name), TYPES.indexOf(rnd.type), function (k) { rnd.type = TYPES[k]; rnd.size = 0; renderRandom(); });
+    seg('rnd-size', INFO[rnd.type].sizes.map(function (n) { return n + '×' + n; }), rnd.size, function (k) { rnd.size = k; renderRandom(); });
+    seg('rnd-diff', DIFFS.map(function (d) { return d[1]; }), DIFFS.map(function (d) { return d[0]; }).indexOf(rnd.diff), function (k) { rnd.diff = DIFFS[k][0]; renderRandom(); });
+  }
+  function startRandom() {
+    var btn = $('rnd-go'), n = INFO[rnd.type].sizes[rnd.size], type = rnd.type, diff = rnd.diff;
+    btn.disabled = true; btn.textContent = 'Wird erzeugt …';
+    setTimeout(function () {
+      var p = L.generate(type, { n: n, diff: diff, seed: Math.floor(Math.random() * 4294967296) });
+      btn.disabled = false; btn.textContent = 'Rätsel erzeugen';
+      startGame(p, { mode: 'random', type: type, n: n, diff: diff });
+    }, 30);
+  }
+
+  /* ---------- Spiel ---------- */
+  function startGame(p, meta) {
+    ctx = meta;
+    $('win').hidden = true;
+    $('game-title').textContent = meta.mode === 'level' ? 'Level ' + (meta.idx + 1) : 'Zufallsrätsel';
+    $('game-sub').textContent = p.n + '×' + p.n + ' · ' + DIFF_LABEL[p.diff];
+    $('rules').textContent = L.types[p.type].rules(p);
+    buildPalette(p);
+    show('game');
+    G.start(p, meta);
+  }
+  function buildPalette(p) {
+    var t = L.types[p.type], html = '', v;
+    for (v = 1; v <= t.valueCount(p); v++) {
+      html += '<button class="pal" data-v="' + v + '" aria-label="' + R.label(p.type, v) + '">' +
+        (p.type === 'numbers' ? v : '<svg viewBox="0 0 100 100" aria-hidden="true">' + R.glyph(p.type, v, 50, 50, 'given') + '</svg>') + '</button>';
+    }
+    html += '<button class="pal" data-v="0" aria-label="Feld leeren">⌫</button>';
+    $('palette').innerHTML = html;
+  }
+  function redraw() {
+    var v = G.view();
+    if (!v) return;
+    R.draw($('board'), v);
+    $('msg').textContent = v.msg;
+    $('act-undo').disabled = !v.canUndo || v.done;
+    $('act-hint').disabled = v.done;
+  }
+  G.onChange = redraw;
+  G.onTick = function (ms) { $('timer').textContent = fmt(ms); };
+  G.onWin = function (r) {
+    setTimeout(function () {
+      $('win-time').textContent = fmt(r.ms);
+      $('win-best').textContent = r.isBest ? 'Neue Bestzeit für ' + name(r.p.type) + ' · ' + DIFF_LABEL[r.p.diff] + '!' : 'Bestzeit: ' + fmt(r.best);
+      var isLevel = r.meta.mode === 'level', hasNext = isLevel && r.meta.idx + 1 < window.L4M_LEVELS[r.meta.type].length;
+      $('win-next').hidden = !hasNext; $('win-again').hidden = isLevel;
+      $('win-list').textContent = isLevel ? 'Zur Level-Reihe' : 'Andere Einstellungen';
+      $('win').hidden = false;
+    }, 450);
+  };
+
+  /* ---------- Ereignisse ---------- */
+  document.querySelectorAll('[data-go]').forEach(function (b) { b.addEventListener('click', function () { show(b.getAttribute('data-go')); }); });
+  $('btn-back').addEventListener('click', back);
+  $('level-list').addEventListener('click', function (e) {
+    var b = e.target.closest('.lv'); if (!b) return;
+    var t = b.getAttribute('data-t'), i = +b.getAttribute('data-i');
+    startGame(window.L4M_LEVELS[t][i], { mode: 'level', type: t, idx: i, diff: window.L4M_LEVELS[t][i].diff });
+  });
+  $('rnd-go').addEventListener('click', startRandom);
+  $('board').addEventListener('click', function (e) { var g = e.target.closest('[data-i]'); if (g) G.tap(+g.getAttribute('data-i')); });
+  $('palette').addEventListener('click', function (e) { var b = e.target.closest('.pal'); if (b) G.setValue(+b.getAttribute('data-v')); });
+  $('act-undo').addEventListener('click', G.undo);
+  $('act-hint').addEventListener('click', G.hint);
+  $('act-restart').addEventListener('click', function () { if (confirm('Rätsel von vorn beginnen?')) G.restart(); });
+  $('win-next').addEventListener('click', function () {
+    var t = ctx.type, i = ctx.idx + 1;
+    startGame(window.L4M_LEVELS[t][i], { mode: 'level', type: t, idx: i, diff: window.L4M_LEVELS[t][i].diff });
+  });
+  $('win-again').addEventListener('click', function () { $('win').hidden = true; startRandom(); });
+  $('win-list').addEventListener('click', back);
+  $('win-menu').addEventListener('click', function () { G.stop(); $('win').hidden = true; show('menu'); });
+
+  function bindSetting(id, key, after) {
+    $(id).addEventListener('change', function (e) { S.setSetting(key, e.target.checked); if (after) after(); });
+  }
+  bindSetting('set-dark', 'dark', applyTheme); bindSetting('set-sound', 'sound'); bindSetting('set-timer', 'timer'); bindSetting('set-errors', 'errors');
+  $('set-reset').addEventListener('click', function () { if (confirm('Alle gelösten Level und Bestzeiten löschen?')) S.reset(); });
+
+  document.addEventListener('visibilitychange', function () { if (document.hidden) G.pause(); else G.resume(); });
+  document.addEventListener('keydown', function (e) {
+    var st = G.state();
+    if (cur !== 'game' || !st || !$('win').hidden) return;
+    var k = e.key;
+    if ((e.ctrlKey || e.metaKey) && k.toLowerCase() === 'z') { G.undo(); e.preventDefault(); return; }
+    if (k === 'ArrowUp') G.move(-1, 0); else if (k === 'ArrowDown') G.move(1, 0);
+    else if (k === 'ArrowLeft') G.move(0, -1); else if (k === 'ArrowRight') G.move(0, 1);
+    else if (k === 'Backspace' || k === 'Delete' || k === '0') G.setValue(0);
+    else if (k === ' ' || k === 'Enter') { if (st.sel >= 0) G.tap(st.sel); }
+    else if (k === 'h' || k === 'H') G.hint();
+    else if (/^[1-9]$/.test(k)) { if (+k <= L.types[st.p.type].valueCount(st.p)) G.setValue(+k); }
+    else return;
+    e.preventDefault();
+  });
+
+  applyTheme();
+  show('menu');
+})();
+
+</script>
+</body>
+</html>

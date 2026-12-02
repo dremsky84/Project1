@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f3e8d3">
+<title>Logik4Me</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="app">
+  <header id="bar">
+    <button id="btn-back" class="icon" aria-label="Zurück" hidden>‹</button>
+    <h1 id="bar-title">Logik4Me</h1>
+    <span id="timer" class="timer" hidden>00:00</span>
+  </header>
+
+  <main>
+    <section id="screen-menu" class="screen">
+      <div class="logo" aria-hidden="true">
+        <svg viewBox="0 0 300 300" width="180" height="180">
+          <rect x="10" y="10" width="280" height="280" rx="24" class="logo-bg"/>
+          <path class="logo-grid" d="M103 24V276M197 24V276M24 103H276M24 197H276"/>
+          <circle cx="56" cy="56" r="26" class="logo-o"/>
+          <rect x="170" y="30" width="52" height="52" rx="8" class="logo-q"/>
+          <polygon class="logo-s" points="150,118 158,142 184,142 163,157 171,182 150,167 129,182 137,157 116,142 142,142"/>
+          <rect x="30" y="224" width="52" height="52" rx="8" class="logo-q"/>
+          <circle cx="244" cy="150" r="26" class="logo-o"/>
+          <circle cx="244" cy="244" r="9" class="logo-d"/>
+        </svg>
+      </div>
+      <p class="tag">Ruhige Logikrätsel im Raster</p>
+      <div class="stack">
+        <button class="btn primary" data-go="levels">Level-Reihe</button>
+        <button class="btn" data-go="random">Zufallsrätsel</button>
+        <button class="btn" data-go="settings">Einstellungen</button>
+      </div>
+    </section>
+
+    <section id="screen-levels" class="screen" hidden>
+      <div id="level-list"></div>
+      <h2>Bestzeiten</h2>
+      <div id="best-table"></div>
+    </section>
+
+    <section id="screen-random" class="screen" hidden>
+      <h2>Rätselart</h2>
+      <div id="rnd-type" class="seg"></div>
+      <h2>Größe</h2>
+      <div id="rnd-size" class="seg"></div>
+      <h2>Stufe</h2>
+      <div id="rnd-diff" class="seg"></div>
+      <button id="rnd-go" class="btn primary wide">Rätsel erzeugen</button>
+    </section>
+
+    <section id="screen-game" class="screen" hidden>
+      <div class="gameinfo"><strong id="game-title"></strong><span id="game-sub"></span></div>
+      <div class="boardwrap"><svg id="board" role="group" aria-label="Rätselgitter" xmlns="http://www.w3.org/2000/svg"></svg></div>
+      <p id="msg" class="msg" aria-live="polite"></p>
+      <div id="palette" class="palette"></div>
+      <div class="actions">
+        <button id="act-undo" class="btn small">Rückgängig</button>
+        <button id="act-hint" class="btn small">Hinweis</button>
+        <button id="act-restart" class="btn small">Neustart</button>
+      </div>
+      <p id="rules" class="rules"></p>
+    </section>
+
+    <section id="screen-settings" class="screen" hidden>
+      <label class="row"><span>Dunkelmodus</span><input type="checkbox" id="set-dark"></label>
+      <label class="row"><span>Ruhige Töne</span><input type="checkbox" id="set-sound"></label>
+      <label class="row"><span>Timer anzeigen</span><input type="checkbox" id="set-timer"></label>
+      <label class="row"><span>Fehler sofort anzeigen</span><input type="checkbox" id="set-errors"></label>
+      <button id="set-reset" class="btn danger wide">Fortschritt und Bestzeiten zurücksetzen</button>
+    </section>
+  </main>
+
+  <div id="win" class="overlay" hidden>
+    <div class="card" role="dialog" aria-modal="true" aria-labelledby="win-title">
+      <h2 id="win-title">Gelöst!</h2>
+      <p id="win-time" class="big"></p>
+      <p id="win-best"></p>
+      <div class="stack">
+        <button id="win-next" class="btn primary">Nächstes Level</button>
+        <button id="win-again" class="btn">Noch ein Rätsel</button>
+        <button id="win-list" class="btn">Zur Auswahl</button>
+        <button id="win-menu" class="btn">Menü</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="js/levels-data.js"></script>
+<script src="js/core.js"></script>
+<script src="js/type-numbers.js"></script>
+<script src="js/type-symbols.js"></script>
+<script src="js/type-stars.js"></script>
+<script src="js/storage.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/render.js"></script>
+<script src="js/game.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
