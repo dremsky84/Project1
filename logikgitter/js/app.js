@@ -4,8 +4,10 @@
   var L = window.L4M, G = L.game, R = L.render, S = L.store;
   function $(id) { return document.getElementById(id); }
 
-  var TYPES = ['numbers', 'symbols', 'stars'];
-  var INFO = { numbers: { sizes: [4, 6] }, symbols: { sizes: [6, 8] }, stars: { sizes: [5, 7] } };
+  var TYPES = ['numbers', 'symbols', 'stars', 'einstein'];
+  var INFO = { numbers: { sizes: [4, 6] }, symbols: { sizes: [6, 8] }, stars: { sizes: [5, 7] }, einstein: { sizes: null } };
+  var E_SIZE = { easy: 3, medium: 4, hard: 5 };
+  function sizeLabel(p) { return p.type === 'einstein' ? p.n + ' Häuser' : p.n + '×' + p.n; }
   var DIFFS = [['easy', 'Leicht'], ['medium', 'Mittel'], ['hard', 'Schwer']];
   var DIFF_LABEL = { easy: 'Leicht', medium: 'Mittel', hard: 'Schwer' };
   var DOTS = { easy: '●○○', medium: '●●○', hard: '●●●' };
@@ -62,7 +64,7 @@
       (window.L4M_LEVELS[t] || []).forEach(function (p, i) {
         var tm = S.levelTime(t, i);
         html += '<button class="lv' + (tm ? ' done' : '') + '" data-t="' + t + '" data-i="' + i + '">' +
-          '<span class="ln">' + (i + 1) + '</span><span class="ls">' + p.n + '×' + p.n + '</span>' +
+          '<span class="ln">' + (i + 1) + '</span><span class="ls">' + sizeLabel(p) + '</span>' +
           '<span class="ld" aria-label="' + DIFF_LABEL[p.diff] + '">' + DOTS[p.diff] + '</span>' +
           (tm ? '<span class="lt">✓ ' + fmt(tm) + '</span>' : '') + '</button>';
       });
@@ -84,11 +86,13 @@
   }
   function renderRandom() {
     seg('rnd-type', TYPES.map(name), TYPES.indexOf(rnd.type), function (k) { rnd.type = TYPES[k]; rnd.size = 0; renderRandom(); });
-    seg('rnd-size', INFO[rnd.type].sizes.map(function (n) { return n + '×' + n; }), rnd.size, function (k) { rnd.size = k; renderRandom(); });
+    var sizes = INFO[rnd.type].sizes;
+    $('rnd-size-h').hidden = $('rnd-size').hidden = !sizes;
+    if (sizes) seg('rnd-size', sizes.map(function (n) { return n + '×' + n; }), rnd.size, function (k) { rnd.size = k; renderRandom(); });
     seg('rnd-diff', DIFFS.map(function (d) { return d[1]; }), DIFFS.map(function (d) { return d[0]; }).indexOf(rnd.diff), function (k) { rnd.diff = DIFFS[k][0]; renderRandom(); });
   }
   function startRandom() {
-    var btn = $('rnd-go'), n = INFO[rnd.type].sizes[rnd.size], type = rnd.type, diff = rnd.diff;
+    var btn = $('rnd-go'), type = rnd.type, diff = rnd.diff, n = INFO[type].sizes ? INFO[type].sizes[rnd.size] : E_SIZE[diff];
     btn.disabled = true; btn.textContent = 'Wird erzeugt …';
     setTimeout(function () {
       var p = L.generate(type, { n: n, diff: diff, seed: Math.floor(Math.random() * 4294967296) });
@@ -102,7 +106,9 @@
     ctx = meta;
     $('win').hidden = true;
     $('game-title').textContent = meta.mode === 'level' ? 'Level ' + (meta.idx + 1) : 'Zufallsrätsel';
-    $('game-sub').textContent = p.n + '×' + p.n + ' · ' + DIFF_LABEL[p.diff];
+    $('game-sub').textContent = sizeLabel(p) + ' · ' + DIFF_LABEL[p.diff];
+    var isE = p.type === 'einstein';
+    $('board').style.display = isE ? 'none' : ''; $('einstein').hidden = !isE; $('palette').hidden = isE;
     $('rules').textContent = L.types[p.type].rules(p);
     buildPalette(p);
     show('game');
@@ -120,7 +126,7 @@
   function redraw() {
     var v = G.view();
     if (!v) return;
-    R.draw($('board'), v);
+    if (v.p.type === 'einstein') L.renderE.draw($('einstein'), v); else R.draw($('board'), v);
     $('msg').textContent = v.msg;
     $('act-undo').disabled = !v.canUndo || v.done;
     $('act-hint').disabled = v.done;
@@ -148,6 +154,10 @@
   });
   $('rnd-go').addEventListener('click', startRandom);
   $('board').addEventListener('click', function (e) { var g = e.target.closest('[data-i]'); if (g) G.tap(+g.getAttribute('data-i')); });
+  $('einstein').addEventListener('click', function (e) {
+    var c = e.target.closest('[data-i]'), b = e.target.closest('[data-blk]'), q = e.target.closest('[data-clue]');
+    if (c) G.tap(+c.getAttribute('data-i')); else if (b) G.setBlock(+b.getAttribute('data-blk')); else if (q) G.toggleClue(+q.getAttribute('data-clue'));
+  });
   $('palette').addEventListener('click', function (e) { var b = e.target.closest('.pal'); if (b) G.setValue(+b.getAttribute('data-v')); });
   $('act-undo').addEventListener('click', G.undo);
   $('act-hint').addEventListener('click', G.hint);

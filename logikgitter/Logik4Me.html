@@ -150,6 +150,46 @@ h2 { font-size: .85rem; text-transform: uppercase; letter-spacing: .12em; color:
   @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
 }
 
+/* Einsteinrätsel */
+#einstein { max-width: 440px; margin: 0 auto; }
+.clues {
+  margin: 0 0 12px; padding: 8px 12px 8px 34px; max-height: 34vh; overflow-y: auto; font-size: .93rem;
+  background: var(--paper); border: 2px solid var(--line); border-radius: 12px;
+}
+.clues li { padding: 5px 0; cursor: pointer; }
+.clues li + li { border-top: 1px dotted var(--line); }
+.clues li.struck { text-decoration: line-through; color: var(--muted); }
+.stair { display: grid; gap: 4px; margin: 0 0 12px; align-items: center; }
+.stair .hd { color: var(--muted); font-size: .72rem; text-align: center; line-height: 1.1; }
+.stair .sb {
+  min-height: 36px; border: 2px solid var(--line-strong); border-radius: 8px; background: var(--paper); color: var(--ink);
+  font: inherit; font-size: .8rem; cursor: pointer; font-variant-numeric: tabular-nums; padding: 2px;
+}
+.stair .sb.ok { background: var(--cell-given); }
+.stair .sb.bad { border-color: var(--err); color: var(--err); }
+.stair .sb.on { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
+.btitle { text-align: center; color: var(--muted); font-size: .9rem; margin: 4px 0 6px; }
+.egrid { display: grid; border: 3px solid var(--line-strong); border-radius: 10px; overflow: hidden; background: var(--cell); }
+.egrid .eh {
+  display: flex; align-items: center; justify-content: center; gap: 3px; text-align: center; padding: 4px 2px;
+  font-size: .76rem; color: var(--ink); background: var(--paper); line-height: 1.1; overflow-wrap: anywhere;
+  border-left: 1px solid var(--line); border-top: 1px solid var(--line);
+}
+.egrid .eh.row { justify-content: flex-start; padding-left: 6px; }
+.egrid .eh:nth-child(-n+8) { border-top: 0; }
+.dot { display: inline-block; width: 11px; height: 11px; border-radius: 50%; border: 1px solid var(--line-strong); flex: none; }
+.ecell {
+  aspect-ratio: 1; min-height: 46px; padding: 0; border: 0; border-top: 1px solid var(--line); border-left: 1px solid var(--line);
+  background: var(--cell); display: flex; align-items: center; justify-content: center; cursor: pointer; font: inherit;
+}
+.ecell svg { width: 58%; height: 58%; pointer-events: none; }
+.ecell.e { background: var(--err-bg); }
+.ecell.h { background: var(--hint); }
+.chk { fill: none; stroke: var(--sage); stroke-width: 13; stroke-linecap: round; stroke-linejoin: round; }
+.crs { fill: none; stroke: var(--muted); stroke-width: 11; stroke-linecap: round; }
+.crs.auto { opacity: .35; }
+.ecell.e .chk, .ecell.e .crs { stroke: var(--err); }
+
 </style>
 </head>
 <body>
@@ -182,7 +222,7 @@ h2 { font-size: .85rem; text-transform: uppercase; letter-spacing: .12em; color:
     <section id="screen-random" class="screen" hidden>
       <h2>Rätselart</h2>
       <div id="rnd-type" class="seg"></div>
-      <h2>Größe</h2>
+      <h2 id="rnd-size-h">Größe</h2>
       <div id="rnd-size" class="seg"></div>
       <h2>Stufe</h2>
       <div id="rnd-diff" class="seg"></div>
@@ -191,7 +231,7 @@ h2 { font-size: .85rem; text-transform: uppercase; letter-spacing: .12em; color:
 
     <section id="screen-game" class="screen" hidden>
       <div class="gameinfo"><strong id="game-title"></strong><span id="game-sub"></span></div>
-      <div class="boardwrap"><svg id="board" role="group" aria-label="Rätselgitter" xmlns="http://www.w3.org/2000/svg"></svg></div>
+      <div class="boardwrap"><svg id="board" role="group" aria-label="Rätselgitter" xmlns="http://www.w3.org/2000/svg"></svg><div id="einstein" hidden></div></div>
       <p id="msg" class="msg" aria-live="polite"></p>
       <div id="palette" class="palette"></div>
       <div class="actions">
@@ -228,7 +268,7 @@ h2 { font-size: .85rem; text-transform: uppercase; letter-spacing: .12em; color:
 
 <script>
 /* Automatisch erzeugt von tools/build-levels.js – nicht von Hand ändern. */
-window.L4M_LEVELS = {"numbers":[{"type":"numbers","n":4,"diff":"easy","givens":[3,0,4,0,0,0,1,0,1,4,0,3,0,2,3,1],"ineq":[[1,5],[3,2],[8,4],[6,5],[6,10],[11,7],[8,12],[15,11],[13,12],[13,14],[15,14]],"solution":[3,1,4,2,2,3,1,4,1,4,2,3,4,2,3,1],"id":"numbers-1"},{"type":"numbers","n":4,"diff":"medium","givens":[0,0,0,0,0,0,0,0,4,0,0,2,0,0,3,0],"ineq":[[5,1],[2,3],[2,6],[5,4],[4,8],[5,9],[10,6],[10,14],[13,14]],"solution":[1,4,2,3,3,2,4,1,4,3,1,2,2,1,3,4],"id":"numbers-2"},{"type":"numbers","n":5,"diff":"easy","givens":[1,2,4,0,0,0,0,2,0,0,0,5,3,0,0,3,4,1,0,2,4,0,0,0,0],"ineq":[[0,1],[0,5],[6,1],[7,2],[3,8],[9,4],[6,5],[10,5],[6,7],[7,12],[9,14],[10,11],[10,15],[12,11],[13,12],[13,18],[21,16],[19,18],[24,19],[21,20],[23,22]],"solution":[1,2,4,3,5,5,1,2,4,3,2,5,3,1,4,3,4,1,5,2,4,3,5,2,1],"id":"numbers-3"},{"type":"numbers","n":5,"diff":"medium","givens":[5,4,3,1,0,0,0,4,3,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,1],"ineq":[[5,0],[2,1],[2,7],[3,8],[6,7],[8,7],[12,7],[10,11],[14,19],[16,15],[21,20]],"solution":[5,4,3,1,2,2,1,4,3,5,1,5,2,4,3,3,2,1,5,4,4,3,5,2,1],"id":"numbers-4"},{"type":"numbers","n":6,"diff":"medium","givens":[5,0,2,6,0,1,0,4,0,0,0,0,6,1,0,0,0,2,0,0,0,0,0,0,0,5,3,0,0,0,0,0,0,0,0,0],"ineq":[[1,7],[2,3],[4,10],[8,7],[13,14],[14,15],[22,16],[18,24],[21,20],[21,22],[21,27],[23,29],[30,24],[26,32],[27,33],[35,29],[31,32],[33,32]],"solution":[5,3,2,6,4,1,2,4,1,3,6,5,6,1,4,5,3,2,3,6,5,1,2,4,4,5,3,2,1,6,1,2,6,4,5,3],"id":"numbers-5"},{"type":"numbers","n":6,"diff":"hard","givens":[3,0,0,0,0,6,4,0,0,0,0,0,0,6,0,0,2,0,0,4,0,0,6,1,0,0,0,0,0,5,0,0,0,3,0,0],"ineq":[[7,6],[8,7],[18,12]],"solution":[3,1,5,2,4,6,4,3,1,6,5,2,5,6,4,1,2,3,2,4,3,5,6,1,1,2,6,4,3,5,6,5,2,3,1,4],"id":"numbers-6"}],"symbols":[{"type":"symbols","n":4,"diff":"easy","givens":[2,2,1,1,0,0,2,1,2,0,0,2,0,0,0,0],"rowC":[2,3,2,2],"colC":[1,2,3,3],"solution":[2,2,1,1,1,1,2,1,2,1,1,2,2,2,1,1],"id":"symbols-1"},{"type":"symbols","n":6,"diff":"easy","givens":[0,1,0,0,1,1,1,0,2,0,1,1,0,2,0,1,2,2,0,0,0,1,2,2,0,1,0,0,1,0,0,1,0,1,1,0],"rowC":[4,4,2,2,3,4],"colC":[3,4,2,3,4,3],"solution":[2,1,1,2,1,1,1,1,2,2,1,1,1,2,2,1,2,2,2,2,1,1,2,2,2,1,2,2,1,1,1,1,2,1,1,2],"id":"symbols-2"},{"type":"symbols","n":6,"diff":"medium","givens":[0,0,2,0,0,0,2,0,0,0,0,0,0,0,1,0,0,2,1,0,0,1,1,0,0,0,2,0,1,0,2,2,1,0,0,0],"rowC":[4,3,2,4,4,2],"colC":[3,3,3,4,3,3],"solution":[1,1,2,1,2,1,2,2,1,2,1,1,2,2,1,1,2,2,1,1,2,1,1,2,1,1,2,2,1,1,2,2,1,1,2,2],"id":"symbols-3"},{"type":"symbols","n":6,"diff":"hard","givens":[2,0,0,0,1,0,0,0,0,0,0,0,0,1,0,1,0,0,0,0,0,0,0,1,0,2,0,0,0,1,0,2,0,0,0,0],"rowC":[3,2,4,3,3,3],"colC":[2,2,3,4,4,3],"solution":[2,2,1,2,1,1,2,2,1,1,2,2,1,1,2,1,1,2,2,1,2,2,1,1,2,2,1,1,2,1,1,2,2,1,1,2],"id":"symbols-4"},{"type":"symbols","n":8,"diff":"medium","givens":[2,0,1,0,0,0,2,2,0,1,1,0,0,0,0,1,1,2,0,1,0,0,0,0,0,0,0,0,0,1,0,2,0,0,0,2,2,0,0,0,0,0,0,0,1,0,0,1,0,1,2,2,0,1,0,0,0,0,0,0,0,2,0,1],"rowC":[3,4,4,4,3,6,4,4],"colC":[4,5,4,3,4,5,3,4],"solution":[2,1,1,2,2,1,2,2,2,1,1,2,2,1,2,1,1,2,2,1,1,2,1,2,1,1,2,2,1,1,2,2,2,2,1,2,2,1,2,1,1,1,2,1,1,2,1,1,1,1,2,2,1,1,2,2,2,2,1,1,2,2,1,1],"id":"symbols-5"},{"type":"symbols","n":8,"diff":"hard","givens":[0,0,0,0,0,1,0,0,0,0,0,0,1,1,0,0,0,1,0,0,0,0,2,0,0,0,0,0,0,0,0,0,0,0,0,0,2,0,0,0,2,0,0,0,0,0,0,1,0,1,0,0,1,0,0,1,0,0,0,2,0,0,0,0],"rowC":[5,5,3,4,4,4,4,4],"colC":[6,3,4,3,4,5,4,4],"solution":[1,2,1,1,2,1,1,2,1,2,1,2,1,1,2,1,2,1,2,2,1,2,2,1,1,2,2,1,2,1,1,2,1,2,1,2,2,1,1,2,2,1,2,1,1,2,2,1,1,1,2,2,1,2,2,1,1,2,1,2,2,1,1,2],"id":"symbols-6"}],"stars":[{"type":"stars","n":5,"diff":"easy","givens":[0,0,2,0,0,0,0,0,0,0,0,0,0,2,0,0,0,0,0,0,0,0,0,0,0],"regions":[3,3,3,3,2,0,0,3,2,2,4,4,4,2,1,4,4,4,1,1,4,4,4,1,1],"solution":[1,1,2,1,1,2,1,1,1,1,1,1,1,2,1,1,2,1,1,1,1,1,1,1,2],"id":"stars-1"},{"type":"stars","n":5,"diff":"medium","givens":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,0,0,0,0,0,0],"regions":[2,4,4,4,3,2,2,4,4,1,2,2,4,4,1,2,1,1,1,1,2,0,1,1,1],"solution":[1,1,1,1,2,1,1,2,1,1,2,1,1,1,1,1,1,1,2,1,1,2,1,1,1],"id":"stars-2"},{"type":"stars","n":6,"diff":"easy","givens":[0,0,0,0,0,0,0,0,0,0,0,0,0,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,0],"regions":[0,3,3,3,3,3,1,3,3,3,3,3,1,1,5,3,3,4,5,5,5,3,3,4,5,5,5,5,2,4,5,5,5,5,2,2],"solution":[2,1,1,1,1,1,1,1,1,2,1,1,1,2,1,1,1,1,1,1,1,1,1,2,1,1,2,1,1,1,1,1,1,1,2,1],"id":"stars-3"},{"type":"stars","n":6,"diff":"medium","givens":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,0,0,0,0,0],"regions":[4,4,4,4,4,0,4,4,2,4,4,4,3,4,4,4,4,4,3,3,4,5,4,4,1,5,5,5,4,4,1,5,5,5,5,5],"solution":[1,1,1,1,1,2,1,1,2,1,1,1,1,1,1,1,2,1,1,2,1,1,1,1,1,1,1,2,1,1,2,1,1,1,1,1],"id":"stars-4"},{"type":"stars","n":7,"diff":"medium","givens":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"regions":[2,0,4,4,4,4,4,2,0,4,4,4,4,4,2,2,2,2,4,5,5,2,2,3,5,5,5,5,2,3,3,5,5,5,5,1,3,3,3,5,5,5,1,3,3,3,3,5,6],"solution":[1,1,1,1,2,1,1,1,2,1,1,1,1,1,1,1,1,2,1,1,1,1,1,1,1,1,2,1,1,1,2,1,1,1,1,2,1,1,1,1,1,1,1,1,1,1,1,1,2],"id":"stars-5"},{"type":"stars","n":7,"diff":"hard","givens":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"regions":[2,4,4,4,1,1,1,3,3,3,4,4,1,1,3,3,3,3,0,1,1,6,6,6,6,0,1,1,6,6,6,6,6,5,1,6,6,6,6,6,5,5,6,6,6,6,6,5,5],"solution":[2,1,1,1,1,1,1,1,1,1,2,1,1,1,1,2,1,1,1,1,1,1,1,1,1,2,1,1,1,1,1,1,1,1,2,1,1,2,1,1,1,1,1,1,1,1,1,2,1],"id":"stars-6"}]};
+window.L4M_LEVELS = {"numbers":[{"type":"numbers","n":4,"diff":"easy","givens":[3,0,4,0,0,0,1,0,1,4,0,3,0,2,3,1],"ineq":[[1,5],[3,2],[8,4],[6,5],[6,10],[11,7],[8,12],[15,11],[13,12],[13,14],[15,14]],"solution":[3,1,4,2,2,3,1,4,1,4,2,3,4,2,3,1],"id":"numbers-1"},{"type":"numbers","n":4,"diff":"medium","givens":[0,0,0,0,0,0,0,0,4,0,0,2,0,0,3,0],"ineq":[[5,1],[2,3],[2,6],[5,4],[4,8],[5,9],[10,6],[10,14],[13,14]],"solution":[1,4,2,3,3,2,4,1,4,3,1,2,2,1,3,4],"id":"numbers-2"},{"type":"numbers","n":5,"diff":"easy","givens":[1,2,4,0,0,0,0,2,0,0,0,5,3,0,0,3,4,1,0,2,4,0,0,0,0],"ineq":[[0,1],[0,5],[6,1],[7,2],[3,8],[9,4],[6,5],[10,5],[6,7],[7,12],[9,14],[10,11],[10,15],[12,11],[13,12],[13,18],[21,16],[19,18],[24,19],[21,20],[23,22]],"solution":[1,2,4,3,5,5,1,2,4,3,2,5,3,1,4,3,4,1,5,2,4,3,5,2,1],"id":"numbers-3"},{"type":"numbers","n":5,"diff":"medium","givens":[5,4,3,1,0,0,0,4,3,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,1],"ineq":[[5,0],[2,1],[2,7],[3,8],[6,7],[8,7],[12,7],[10,11],[14,19],[16,15],[21,20]],"solution":[5,4,3,1,2,2,1,4,3,5,1,5,2,4,3,3,2,1,5,4,4,3,5,2,1],"id":"numbers-4"},{"type":"numbers","n":6,"diff":"medium","givens":[5,0,2,6,0,1,0,4,0,0,0,0,6,1,0,0,0,2,0,0,0,0,0,0,0,5,3,0,0,0,0,0,0,0,0,0],"ineq":[[1,7],[2,3],[4,10],[8,7],[13,14],[14,15],[22,16],[18,24],[21,20],[21,22],[21,27],[23,29],[30,24],[26,32],[27,33],[35,29],[31,32],[33,32]],"solution":[5,3,2,6,4,1,2,4,1,3,6,5,6,1,4,5,3,2,3,6,5,1,2,4,4,5,3,2,1,6,1,2,6,4,5,3],"id":"numbers-5"},{"type":"numbers","n":6,"diff":"hard","givens":[3,0,0,0,0,6,4,0,0,0,0,0,0,6,0,0,2,0,0,4,0,0,6,1,0,0,0,0,0,5,0,0,0,3,0,0],"ineq":[[7,6],[8,7],[18,12]],"solution":[3,1,5,2,4,6,4,3,1,6,5,2,5,6,4,1,2,3,2,4,3,5,6,1,1,2,6,4,3,5,6,5,2,3,1,4],"id":"numbers-6"}],"symbols":[{"type":"symbols","n":4,"diff":"easy","givens":[2,2,1,1,0,0,2,1,2,0,0,2,0,0,0,0],"rowC":[2,3,2,2],"colC":[1,2,3,3],"solution":[2,2,1,1,1,1,2,1,2,1,1,2,2,2,1,1],"id":"symbols-1"},{"type":"symbols","n":6,"diff":"easy","givens":[0,1,0,0,1,1,1,0,2,0,1,1,0,2,0,1,2,2,0,0,0,1,2,2,0,1,0,0,1,0,0,1,0,1,1,0],"rowC":[4,4,2,2,3,4],"colC":[3,4,2,3,4,3],"solution":[2,1,1,2,1,1,1,1,2,2,1,1,1,2,2,1,2,2,2,2,1,1,2,2,2,1,2,2,1,1,1,1,2,1,1,2],"id":"symbols-2"},{"type":"symbols","n":6,"diff":"medium","givens":[0,0,2,0,0,0,2,0,0,0,0,0,0,0,1,0,0,2,1,0,0,1,1,0,0,0,2,0,1,0,2,2,1,0,0,0],"rowC":[4,3,2,4,4,2],"colC":[3,3,3,4,3,3],"solution":[1,1,2,1,2,1,2,2,1,2,1,1,2,2,1,1,2,2,1,1,2,1,1,2,1,1,2,2,1,1,2,2,1,1,2,2],"id":"symbols-3"},{"type":"symbols","n":6,"diff":"hard","givens":[2,0,0,0,1,0,0,0,0,0,0,0,0,1,0,1,0,0,0,0,0,0,0,1,0,2,0,0,0,1,0,2,0,0,0,0],"rowC":[3,2,4,3,3,3],"colC":[2,2,3,4,4,3],"solution":[2,2,1,2,1,1,2,2,1,1,2,2,1,1,2,1,1,2,2,1,2,2,1,1,2,2,1,1,2,1,1,2,2,1,1,2],"id":"symbols-4"},{"type":"symbols","n":8,"diff":"medium","givens":[2,0,1,0,0,0,2,2,0,1,1,0,0,0,0,1,1,2,0,1,0,0,0,0,0,0,0,0,0,1,0,2,0,0,0,2,2,0,0,0,0,0,0,0,1,0,0,1,0,1,2,2,0,1,0,0,0,0,0,0,0,2,0,1],"rowC":[3,4,4,4,3,6,4,4],"colC":[4,5,4,3,4,5,3,4],"solution":[2,1,1,2,2,1,2,2,2,1,1,2,2,1,2,1,1,2,2,1,1,2,1,2,1,1,2,2,1,1,2,2,2,2,1,2,2,1,2,1,1,1,2,1,1,2,1,1,1,1,2,2,1,1,2,2,2,2,1,1,2,2,1,1],"id":"symbols-5"},{"type":"symbols","n":8,"diff":"hard","givens":[0,0,0,0,0,1,0,0,0,0,0,0,1,1,0,0,0,1,0,0,0,0,2,0,0,0,0,0,0,0,0,0,0,0,0,0,2,0,0,0,2,0,0,0,0,0,0,1,0,1,0,0,1,0,0,1,0,0,0,2,0,0,0,0],"rowC":[5,5,3,4,4,4,4,4],"colC":[6,3,4,3,4,5,4,4],"solution":[1,2,1,1,2,1,1,2,1,2,1,2,1,1,2,1,2,1,2,2,1,2,2,1,1,2,2,1,2,1,1,2,1,2,1,2,2,1,1,2,2,1,2,1,1,2,2,1,1,1,2,2,1,2,2,1,1,2,1,2,2,1,1,2],"id":"symbols-6"}],"stars":[{"type":"stars","n":5,"diff":"easy","givens":[0,0,2,0,0,0,0,0,0,0,0,0,0,2,0,0,0,0,0,0,0,0,0,0,0],"regions":[3,3,3,3,2,0,0,3,2,2,4,4,4,2,1,4,4,4,1,1,4,4,4,1,1],"solution":[1,1,2,1,1,2,1,1,1,1,1,1,1,2,1,1,2,1,1,1,1,1,1,1,2],"id":"stars-1"},{"type":"stars","n":5,"diff":"medium","givens":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,0,0,0,0,0,0],"regions":[2,4,4,4,3,2,2,4,4,1,2,2,4,4,1,2,1,1,1,1,2,0,1,1,1],"solution":[1,1,1,1,2,1,1,2,1,1,2,1,1,1,1,1,1,1,2,1,1,2,1,1,1],"id":"stars-2"},{"type":"stars","n":6,"diff":"easy","givens":[0,0,0,0,0,0,0,0,0,0,0,0,0,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,0],"regions":[0,3,3,3,3,3,1,3,3,3,3,3,1,1,5,3,3,4,5,5,5,3,3,4,5,5,5,5,2,4,5,5,5,5,2,2],"solution":[2,1,1,1,1,1,1,1,1,2,1,1,1,2,1,1,1,1,1,1,1,1,1,2,1,1,2,1,1,1,1,1,1,1,2,1],"id":"stars-3"},{"type":"stars","n":6,"diff":"medium","givens":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,0,0,0,0,0],"regions":[4,4,4,4,4,0,4,4,2,4,4,4,3,4,4,4,4,4,3,3,4,5,4,4,1,5,5,5,4,4,1,5,5,5,5,5],"solution":[1,1,1,1,1,2,1,1,2,1,1,1,1,1,1,1,2,1,1,2,1,1,1,1,1,1,1,2,1,1,2,1,1,1,1,1],"id":"stars-4"},{"type":"stars","n":7,"diff":"medium","givens":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"regions":[2,0,4,4,4,4,4,2,0,4,4,4,4,4,2,2,2,2,4,5,5,2,2,3,5,5,5,5,2,3,3,5,5,5,5,1,3,3,3,5,5,5,1,3,3,3,3,5,6],"solution":[1,1,1,1,2,1,1,1,2,1,1,1,1,1,1,1,1,2,1,1,1,1,1,1,1,1,2,1,1,1,2,1,1,1,1,2,1,1,1,1,1,1,1,1,1,1,1,1,2],"id":"stars-5"},{"type":"stars","n":7,"diff":"hard","givens":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"regions":[2,4,4,4,1,1,1,3,3,3,4,4,1,1,3,3,3,3,0,1,1,6,6,6,6,0,1,1,6,6,6,6,6,5,1,6,6,6,6,6,5,5,6,6,6,6,6,5,5],"solution":[2,1,1,1,1,1,1,1,1,1,2,1,1,1,1,2,1,1,1,1,1,1,1,1,1,2,1,1,1,1,1,1,1,1,2,1,1,2,1,1,1,1,1,1,1,1,1,2,1],"id":"stars-6"}],"einstein":[{"type":"einstein","n":3,"k":3,"diff":"easy","cats":[{"name":"Haus","items":[{"lab":"Haus 1"},{"lab":"Haus 2"},{"lab":"Haus 3"}]},{"name":"Farbe","house":true,"uniform":true,"items":[{"lab":"gelb","v":"wohnt","o":"im gelben Haus","color":"#d8b34a"},{"lab":"orange","v":"wohnt","o":"im orangen Haus","color":"#d98a3d"},{"lab":"blau","v":"wohnt","o":"im blauen Haus","color":"#4f7fa8"}]},{"name":"Tier","house":false,"uniform":true,"items":[{"lab":"Fisch","v":"hat","o":"einen Goldfisch","color":null},{"lab":"Sittich","v":"hat","o":"einen Wellensittich","color":null},{"lab":"Pony","v":"hat","o":"ein Pony","color":null}]}],"clues":[{"t":"at","a":[2,1],"h":1,"text":"Wer einen Wellensittich hat, wohnt im mittleren Haus."},{"t":"at","a":[2,2],"h":0,"text":"Wer ein Pony hat, wohnt im ersten Haus."},{"t":"same","a":[1,0],"b":[2,0],"text":"Wer einen Goldfisch hat, wohnt im gelben Haus."},{"t":"same","a":[1,2],"b":[2,1],"text":"Wer im blauen Haus wohnt, hat einen Wellensittich."}],"givens":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"solution":[1,2,1,1,1,2,2,1,1,1,1,2,1,2,1,2,1,1,2,1,1,1,1,2,1,2,1],"id":"einstein-1"},{"type":"einstein","n":3,"k":3,"diff":"easy","cats":[{"name":"Haus","items":[{"lab":"Haus 1"},{"lab":"Haus 2"},{"lab":"Haus 3"}]},{"name":"Gebäck","house":false,"uniform":true,"items":[{"lab":"Brot","v":"backt","o":"Brot","color":null},{"lab":"Zimt","v":"backt","o":"Zimtschnecken","color":null},{"lab":"Kuchen","v":"backt","o":"Apfelkuchen","color":null}]},{"name":"Blume","house":false,"uniform":true,"items":[{"lab":"Lavendel","v":"pflanzt","o":"Lavendel","color":null},{"lab":"Dahlien","v":"pflanzt","o":"Dahlien","color":null},{"lab":"Tulpen","v":"pflanzt","o":"Tulpen","color":null}]}],"clues":[{"t":"same","a":[1,1],"b":[2,2],"text":"Wer Zimtschnecken backt, pflanzt Tulpen."},{"t":"same","a":[1,0],"b":[2,0],"text":"Wer Brot backt, pflanzt Lavendel."},{"t":"at","a":[2,2],"h":1,"text":"Wer Tulpen pflanzt, wohnt im mittleren Haus."},{"t":"at","a":[2,0],"h":0,"text":"Wer Lavendel pflanzt, wohnt im ersten Haus."}],"givens":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"solution":[2,1,1,1,2,1,1,1,2,2,1,1,1,1,2,1,2,1,2,1,1,1,1,2,1,2,1],"id":"einstein-2"},{"type":"einstein","n":4,"k":4,"diff":"medium","cats":[{"name":"Haus","items":[{"lab":"Haus 1"},{"lab":"Haus 2"},{"lab":"Haus 3"},{"lab":"Haus 4"}]},{"name":"Getränk","house":false,"uniform":true,"items":[{"lab":"Kaffee","v":"trinkt","o":"Kaffee","color":null},{"lab":"Früchte","v":"trinkt","o":"Früchtetee","color":null},{"lab":"Kamille","v":"trinkt","o":"Kamillentee","color":null},{"lab":"Kakao","v":"trinkt","o":"Kakao","color":null}]},{"name":"Farbe","house":true,"uniform":true,"items":[{"lab":"lila","v":"wohnt","o":"im lila Haus","color":"#8e6aa8"},{"lab":"orange","v":"wohnt","o":"im orangen Haus","color":"#d98a3d"},{"lab":"blau","v":"wohnt","o":"im blauen Haus","color":"#4f7fa8"},{"lab":"grün","v":"wohnt","o":"im grünen Haus","color":"#6f8f72"}]},{"name":"Tier","house":false,"uniform":true,"items":[{"lab":"Katze","v":"hat","o":"eine Katze","color":null},{"lab":"Hase","v":"hat","o":"einen Hasen","color":null},{"lab":"Hund","v":"hat","o":"einen Hund","color":null},{"lab":"Sittich","v":"hat","o":"einen Wellensittich","color":null}]}],"clues":[{"t":"next","a":[1,1],"b":[2,1],"text":"Wer Früchtetee trinkt, wohnt neben dem, der im orangen Haus wohnt."},{"t":"same","a":[1,3],"b":[2,0],"text":"Wer Kakao trinkt, wohnt im lila Haus."},{"t":"left1","a":[1,0],"b":[3,2],"text":"Wer einen Hund hat, wohnt direkt rechts von dem, der Kaffee trinkt."},{"t":"at","a":[3,2],"h":2,"text":"Wer einen Hund hat, wohnt im dritten Haus."},{"t":"left1","a":[3,0],"b":[2,2],"text":"Wer im blauen Haus wohnt, wohnt direkt rechts von dem, der eine Katze hat."},{"t":"at","a":[1,2],"h":0,"text":"Wer Kamillentee trinkt, wohnt im ersten Haus."},{"t":"left1","a":[1,1],"b":[3,3],"text":"Wer einen Wellensittich hat, wohnt direkt rechts von dem, der Früchtetee trinkt."}],"givens":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"solution":[1,1,2,1,2,1,1,1,1,2,1,1,1,1,1,2,1,1,1,2,1,2,1,1,1,1,2,1,2,1,1,1,1,2,1,1,2,1,1,1,1,1,2,1,1,1,1,2,1,2,1,1,1,1,2,1,1,1,1,2,2,1,1,1,2,1,1,1,1,1,2,1,1,2,1,1,1,1,1,2,1,1,1,2,2,1,1,1,1,1,2,1,1,2,1,1],"id":"einstein-3"},{"type":"einstein","n":4,"k":4,"diff":"medium","cats":[{"name":"Haus","items":[{"lab":"Haus 1"},{"lab":"Haus 2"},{"lab":"Haus 3"},{"lab":"Haus 4"}]},{"name":"Hobby","house":false,"uniform":false,"items":[{"lab":"Muscheln","v":"sammelt","o":"Muscheln","color":null},{"lab":"Vögel","v":"fotografiert","o":"Vögel","color":null},{"lab":"Chor","v":"singt","o":"im Chor","color":null},{"lab":"Krimis","v":"liest","o":"Krimis","color":null}]},{"name":"Gebäck","house":false,"uniform":true,"items":[{"lab":"Waffeln","v":"backt","o":"Waffeln","color":null},{"lab":"Kekse","v":"backt","o":"Kekse","color":null},{"lab":"Brezeln","v":"backt","o":"Brezeln","color":null},{"lab":"Kuchen","v":"backt","o":"Apfelkuchen","color":null}]},{"name":"Blume","house":false,"uniform":true,"items":[{"lab":"Mohn","v":"pflanzt","o":"Mohn","color":null},{"lab":"Rosen","v":"pflanzt","o":"Rosen","color":null},{"lab":"Veilchen","v":"pflanzt","o":"Veilchen","color":null},{"lab":"Dahlien","v":"pflanzt","o":"Dahlien","color":null}]}],"clues":[{"t":"same","a":[2,0],"b":[3,2],"text":"Wer Waffeln backt, pflanzt Veilchen."},{"t":"left1","a":[3,0],"b":[1,1],"text":"Wer Vögel fotografiert, wohnt direkt rechts von dem, der Mohn pflanzt."},{"t":"at","a":[1,3],"h":0,"text":"Wer Krimis liest, wohnt im ersten Haus."},{"t":"next","a":[2,3],"b":[3,2],"text":"Wer Veilchen pflanzt, wohnt neben dem, der Apfelkuchen backt."},{"t":"at","a":[2,0],"h":3,"text":"Wer Waffeln backt, wohnt im letzten Haus."},{"t":"next","a":[1,0],"b":[3,2],"text":"Wer Muscheln sammelt, wohnt neben dem, der Veilchen pflanzt."},{"t":"next","a":[2,2],"b":[3,3],"text":"Wer Dahlien pflanzt, wohnt neben dem, der Brezeln backt."},{"t":"next","a":[1,2],"b":[3,1],"text":"Wer Rosen pflanzt, wohnt neben dem, der im Chor singt."},{"t":"left1","a":[2,3],"b":[1,1],"text":"Wer Vögel fotografiert, wohnt direkt rechts von dem, der Apfelkuchen backt."}],"givens":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"solution":[1,1,1,2,1,1,2,1,2,1,1,1,1,2,1,1,1,1,2,1,1,2,1,1,1,1,1,2,2,1,1,1,1,2,1,1,1,1,1,2,2,1,1,1,1,1,2,1,1,1,1,2,2,1,1,1,1,2,1,1,1,1,2,1,2,1,1,1,1,1,2,1,1,1,1,2,1,2,1,1,1,1,2,1,1,1,1,2,1,2,1,1,2,1,1,1],"id":"einstein-4"},{"type":"einstein","n":5,"k":5,"diff":"hard","cats":[{"name":"Haus","items":[{"lab":"Haus 1"},{"lab":"Haus 2"},{"lab":"Haus 3"},{"lab":"Haus 4"},{"lab":"Haus 5"}]},{"name":"Tier","house":false,"uniform":true,"items":[{"lab":"Sittich","v":"hat","o":"einen Wellensittich","color":null},{"lab":"Fisch","v":"hat","o":"einen Goldfisch","color":null},{"lab":"Hase","v":"hat","o":"einen Hasen","color":null},{"lab":"Igel","v":"hat","o":"einen Igel","color":null},{"lab":"Katze","v":"hat","o":"eine Katze","color":null}]},{"name":"Farbe","house":true,"uniform":true,"items":[{"lab":"gelb","v":"wohnt","o":"im gelben Haus","color":"#d8b34a"},{"lab":"orange","v":"wohnt","o":"im orangen Haus","color":"#d98a3d"},{"lab":"blau","v":"wohnt","o":"im blauen Haus","color":"#4f7fa8"},{"lab":"rot","v":"wohnt","o":"im roten Haus","color":"#c0503a"},{"lab":"grün","v":"wohnt","o":"im grünen Haus","color":"#6f8f72"}]},{"name":"Blume","house":false,"uniform":true,"items":[{"lab":"Sonnenbl.","v":"pflanzt","o":"Sonnenblumen","color":null},{"lab":"Dahlien","v":"pflanzt","o":"Dahlien","color":null},{"lab":"Tulpen","v":"pflanzt","o":"Tulpen","color":null},{"lab":"Lavendel","v":"pflanzt","o":"Lavendel","color":null},{"lab":"Veilchen","v":"pflanzt","o":"Veilchen","color":null}]},{"name":"Gebäck","house":false,"uniform":true,"items":[{"lab":"Waffeln","v":"backt","o":"Waffeln","color":null},{"lab":"Muffins","v":"backt","o":"Muffins","color":null},{"lab":"Brot","v":"backt","o":"Brot","color":null},{"lab":"Kuchen","v":"backt","o":"Apfelkuchen","color":null},{"lab":"Brezeln","v":"backt","o":"Brezeln","color":null}]}],"clues":[{"t":"either","a":[2,1],"c2":3,"js":[4,0],"text":"Wer im orangen Haus wohnt, pflanzt entweder Veilchen oder Sonnenblumen."},{"t":"left1","a":[1,4],"b":[3,3],"text":"Wer Lavendel pflanzt, wohnt direkt rechts von dem, der eine Katze hat."},{"t":"either","a":[2,3],"c2":4,"js":[0,1],"text":"Wer im roten Haus wohnt, backt entweder Waffeln oder Muffins."},{"t":"either","a":[4,0],"c2":3,"js":[1,3],"text":"Wer Waffeln backt, pflanzt entweder Dahlien oder Lavendel."},{"t":"either","a":[1,4],"c2":2,"js":[3,4],"text":"Wer eine Katze hat, wohnt entweder im roten Haus oder im grünen Haus."},{"t":"left","a":[4,0],"b":[2,4],"text":"Wer im grünen Haus wohnt, wohnt irgendwo rechts von dem, der Waffeln backt."},{"t":"at","a":[4,3],"h":2,"text":"Wer Apfelkuchen backt, wohnt im mittleren Haus."},{"t":"same","a":[1,0],"b":[3,4],"text":"Wer einen Wellensittich hat, pflanzt Veilchen."},{"t":"next","a":[1,1],"b":[2,2],"text":"Wer einen Goldfisch hat, wohnt neben dem, der im blauen Haus wohnt."},{"t":"either","a":[3,3],"c2":1,"js":[3,1],"text":"Wer Lavendel pflanzt, hat entweder einen Igel oder einen Goldfisch."},{"t":"either","a":[1,2],"c2":4,"js":[2,0],"text":"Wer einen Hasen hat, backt entweder Brot oder Waffeln."},{"t":"left1","a":[3,4],"b":[1,3],"text":"Wer Veilchen pflanzt, wohnt direkt links von dem, der einen Igel hat."},{"t":"left","a":[1,1],"b":[4,4],"text":"Wer Brezeln backt, wohnt irgendwo rechts von dem, der einen Goldfisch hat."},{"t":"either","a":[1,1],"c2":2,"js":[0,3],"text":"Wer einen Goldfisch hat, wohnt entweder im gelben Haus oder im roten Haus."},{"t":"either","a":[4,2],"c2":1,"js":[1,3],"text":"Wer Brot backt, hat entweder einen Goldfisch oder einen Igel."}],"givens":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"solution":[1,1,2,1,1,1,1,1,1,2,1,2,1,1,1,2,1,1,1,1,1,1,1,2,1,1,1,1,2,1,1,1,1,1,2,2,1,1,1,1,1,1,2,1,1,1,2,1,1,1,1,2,1,1,1,1,1,2,1,1,1,1,1,2,1,1,1,1,1,2,2,1,1,1,1,2,1,1,1,1,1,2,1,1,1,1,1,1,2,1,1,1,1,1,2,1,1,2,1,1,1,1,2,1,1,2,1,1,1,1,1,1,1,2,1,1,2,1,1,1,1,1,1,1,2,1,1,1,1,2,1,1,1,2,1,1,2,1,1,1,2,1,1,1,1,1,1,2,1,1,1,1,1,1,2,1,1,1,2,1,2,1,1,1,1,1,1,2,1,1,1,2,1,1,1,1,1,1,2,1,2,1,1,1,1,1,1,1,1,2,1,2,1,1,1,1,1,2,1,1,1,1,1,2,1,1,1,2,1,1,1,1,1,1,2,2,1,1,1,1,1,2,1,1,1,1,1,2,1,1,2,1,1,1,1,1,2,1,1,1,1,1,1,2,1,1,1,1,1,2],"id":"einstein-5"},{"type":"einstein","n":5,"k":5,"diff":"hard","cats":[{"name":"Haus","items":[{"lab":"Haus 1"},{"lab":"Haus 2"},{"lab":"Haus 3"},{"lab":"Haus 4"},{"lab":"Haus 5"}]},{"name":"Gebäck","house":false,"uniform":true,"items":[{"lab":"Kuchen","v":"backt","o":"Apfelkuchen","color":null},{"lab":"Brot","v":"backt","o":"Brot","color":null},{"lab":"Muffins","v":"backt","o":"Muffins","color":null},{"lab":"Kekse","v":"backt","o":"Kekse","color":null},{"lab":"Zimt","v":"backt","o":"Zimtschnecken","color":null}]},{"name":"Blume","house":false,"uniform":true,"items":[{"lab":"Lavendel","v":"pflanzt","o":"Lavendel","color":null},{"lab":"Tulpen","v":"pflanzt","o":"Tulpen","color":null},{"lab":"Mohn","v":"pflanzt","o":"Mohn","color":null},{"lab":"Rosen","v":"pflanzt","o":"Rosen","color":null},{"lab":"Sonnenbl.","v":"pflanzt","o":"Sonnenblumen","color":null}]},{"name":"Getränk","house":false,"uniform":true,"items":[{"lab":"Kamille","v":"trinkt","o":"Kamillentee","color":null},{"lab":"Kakao","v":"trinkt","o":"Kakao","color":null},{"lab":"Früchte","v":"trinkt","o":"Früchtetee","color":null},{"lab":"Kaffee","v":"trinkt","o":"Kaffee","color":null},{"lab":"Saft","v":"trinkt","o":"Apfelsaft","color":null}]},{"name":"Hobby","house":false,"uniform":false,"items":[{"lab":"Krimis","v":"liest","o":"Krimis","color":null},{"lab":"Schach","v":"spielt","o":"Schach","color":null},{"lab":"Muscheln","v":"sammelt","o":"Muscheln","color":null},{"lab":"Vögel","v":"fotografiert","o":"Vögel","color":null},{"lab":"Chor","v":"singt","o":"im Chor","color":null}]}],"clues":[{"t":"same","a":[2,4],"b":[3,2],"text":"Wer Früchtetee trinkt, pflanzt Sonnenblumen."},{"t":"left","a":[1,2],"b":[4,1],"text":"Wer Schach spielt, wohnt irgendwo rechts von dem, der Muffins backt."},{"t":"either","a":[4,4],"c2":3,"js":[2,3],"text":"Wer im Chor singt, trinkt entweder Früchtetee oder Kaffee."},{"t":"left","a":[1,0],"b":[3,4],"text":"Wer Apfelsaft trinkt, wohnt irgendwo rechts von dem, der Apfelkuchen backt."},{"t":"next","a":[1,0],"b":[4,2],"text":"Wer Muscheln sammelt, wohnt neben dem, der Apfelkuchen backt."},{"t":"either","a":[4,0],"c2":1,"js":[0,1],"text":"Wer Krimis liest, backt entweder Apfelkuchen oder Brot."},{"t":"left","a":[2,2],"b":[4,0],"text":"Wer Krimis liest, wohnt irgendwo rechts von dem, der Mohn pflanzt."},{"t":"left1","a":[4,2],"b":[3,0],"text":"Wer Muscheln sammelt, wohnt direkt links von dem, der Kamillentee trinkt."},{"t":"left","a":[3,1],"b":[1,1],"text":"Wer Kakao trinkt, wohnt irgendwo links von dem, der Brot backt."},{"t":"at","a":[2,4],"h":3,"text":"Wer Sonnenblumen pflanzt, wohnt im vierten Haus."},{"t":"either","a":[1,0],"c2":2,"js":[3,2],"text":"Wer Apfelkuchen backt, pflanzt entweder Rosen oder Mohn."},{"t":"either","a":[2,0],"c2":1,"js":[3,0],"text":"Wer Lavendel pflanzt, backt entweder Kekse oder Apfelkuchen."},{"t":"either","a":[2,1],"c2":1,"js":[3,1],"text":"Wer Tulpen pflanzt, backt entweder Kekse oder Brot."},{"t":"either","a":[2,2],"c2":1,"js":[4,1],"text":"Wer Mohn pflanzt, backt entweder Zimtschnecken oder Brot."},{"t":"next","a":[1,2],"b":[3,1],"text":"Wer Muffins backt, wohnt neben dem, der Kakao trinkt."}],"givens":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"solution":[1,1,1,1,2,2,1,1,1,1,1,1,1,2,1,1,1,2,1,1,1,2,1,1,1,1,1,2,1,1,1,1,1,2,1,2,1,1,1,1,1,1,1,1,2,1,2,1,1,1,1,1,1,2,1,2,1,1,1,1,1,2,1,1,1,1,1,2,1,1,1,1,1,1,2,1,1,2,1,1,2,1,1,1,1,1,1,1,2,1,1,1,1,1,2,1,2,1,1,1,1,1,1,2,1,1,2,1,1,1,1,1,1,1,2,2,1,1,1,1,1,1,2,1,1,2,1,1,1,1,1,1,1,1,2,1,1,2,1,1,1,2,1,1,1,1,1,1,2,1,2,1,1,1,1,1,2,1,1,1,1,1,1,1,2,1,1,1,2,1,1,1,2,1,1,1,2,1,1,1,1,1,1,1,2,1,1,1,2,1,2,1,1,1,1,1,1,2,1,1,1,1,1,2,1,1,2,1,1,1,1,1,2,1,1,2,1,1,1,1,1,1,1,1,2,2,1,1,1,1,1,1,1,2,1,1,1,1,1,2,1,1,2,1,1,1,2,1,1,1],"id":"einstein-6"}]};
 
 </script>
 <script>
@@ -271,9 +311,11 @@ window.L4M_LEVELS = {"numbers":[{"type":"numbers","n":4,"diff":"easy","givens":[
   L.lowBit = function (m) { return 31 - Math.clz32(m & -m); };
   L.highBit = function (m) { return 31 - Math.clz32(m); };
 
+  L.cellCount = function (p) { var t = L.types[p.type]; return t.cellCount ? t.cellCount(p) : p.n * p.n; };
+
   L.initDomains = function (p, fixed) {
     var t = L.types[p.type], full = t.fullMask(p), dom = [], i, v;
-    for (i = 0; i < p.n * p.n; i++) {
+    for (i = 0; i < L.cellCount(p); i++) {
       v = p.givens[i] || (fixed ? fixed[i] : 0);
       dom.push(v ? (1 << v) : full);
     }
@@ -290,7 +332,7 @@ window.L4M_LEVELS = {"numbers":[{"type":"numbers","n":4,"diff":"easy","givens":[
 
   /* Zählt Lösungen per Suche (bis limit). Gibt Wertelisten zurück. */
   L.findSolutions = function (p, limit) {
-    var t = L.types[p.type], out = [], N2 = p.n * p.n;
+    var t = L.types[p.type], out = [], N2 = L.cellCount(p);
     function rec(dom) {
       if (out.length >= limit) return;
       if (!t.propagate(p, dom, t.maxLevel, false)) return;
@@ -316,6 +358,7 @@ window.L4M_LEVELS = {"numbers":[{"type":"numbers","n":4,"diff":"easy","givens":[
 
   L.isSolved = function (p, entries) {
     var t = L.types[p.type], i;
+    if (t.isSolved) return t.isSolved(p, entries);
     for (i = 0; i < p.n * p.n; i++) {
       if (entries[i] === p.solution[i]) continue;
       if (t.preferMask && entries[i] === 0 && (1 << p.solution[i]) !== t.preferMask) continue; /* Stern-Rätsel: leere Nicht-Stern-Felder zählen */
@@ -327,16 +370,21 @@ window.L4M_LEVELS = {"numbers":[{"type":"numbers","n":4,"diff":"easy","givens":[
   /* Hinweis-Leiter: sucht den einfachsten nächsten Schritt.
      1) einzelne Schlussfolgerung je Regelstufe, 2) Kette mehrerer Schlüsse, 3) Notlösung. */
   L.findHint = function (p, entries) {
-    var t = L.types[p.type], N2 = p.n * p.n, good = [], i, level, pass, chain, dom;
+    var t = L.types[p.type], N2 = L.cellCount(p), good = [], i, level, pass, chain, dom, hc;
     for (i = 0; i < N2; i++) good.push(entries[i] && entries[i] === p.solution[i] ? entries[i] : 0);
     for (chain = 0; chain < 2; chain++) {
       for (pass = 0; pass < 2; pass++) {
         if (pass === 0 && !t.preferMask) continue;
         for (level = 0; level <= t.maxLevel; level++) {
+          if (level === t.maxLevel && t.hintWithClues) {
+            hc = t.hintWithClues(p, good, entries, chain === 0, pass === 0 ? t.preferMask : 0);
+            if (hc) return hc;
+            if (chain === 0) continue;
+          }
           dom = L.initDomains(p, good);
           if (!t.propagate(p, dom, level, chain === 0)) continue;
           for (i = 0; i < N2; i++) {
-            if (entries[i] === 0 && L.isSingle(dom[i]) && (pass === 1 || dom[i] === t.preferMask)) {
+            if (entries[i] === 0 && !(t.skipCell && t.skipCell(p, entries, i)) && L.isSingle(dom[i]) && (pass === 1 || dom[i] === t.preferMask)) {
               return {
                 cell: i, value: L.lowBit(dom[i]), level: level,
                 reason: chain === 0 ? t.reasons[level] : 'Erst durch mehrere Schlussfolgerungen nacheinander bleibt hier nur ein Wert übrig.'
@@ -347,7 +395,7 @@ window.L4M_LEVELS = {"numbers":[{"type":"numbers","n":4,"diff":"easy","givens":[
       }
     }
     for (i = 0; i < N2; i++) {
-      if (entries[i] === 0 && (!t.preferMask || (1 << p.solution[i]) === t.preferMask)) {
+      if (entries[i] === 0 && !(t.skipCell && t.skipCell(p, entries, i)) && (!t.preferMask || (1 << p.solution[i]) === t.preferMask)) {
         return { cell: i, value: p.solution[i], level: -1, reason: 'Hier hilft einfaches Schlussfolgern nicht weiter. Probiere eine Annahme und prüfe, ob sie zu einem Widerspruch führt.' };
       }
     }
@@ -776,6 +824,349 @@ window.L4M_LEVELS = {"numbers":[{"type":"numbers","n":4,"diff":"easy","givens":[
 
 </script>
 <script>
+/* Wortvorrat für das Einsteinrätsel. Jede Eigenschaft hat ein Verb (v) und ein Objekt (o):
+   "Wer Kakao trinkt, wohnt im roten Haus."  →  Wer {o} {v}, {v} {o}.
+   uniform = alle Einträge teilen dasselbe Verb (nötig für "entweder … oder").
+   house = Hausfarbe (wird nie als Subjekt bei "im ersten Haus" verwendet). */
+(function (root) {
+  'use strict';
+  var L = root.L4M = root.L4M || {};
+  function mk(v, rows) {
+    return rows.map(function (r) { return { lab: r[0], v: v, o: r[1], color: r[2] || null }; });
+  }
+  L.words = [
+    { name: 'Farbe', house: true, uniform: true, items: mk('wohnt', [
+      ['rot', 'im roten Haus', '#c0503a'], ['blau', 'im blauen Haus', '#4f7fa8'], ['grün', 'im grünen Haus', '#6f8f72'],
+      ['gelb', 'im gelben Haus', '#d8b34a'], ['weiß', 'im weißen Haus', '#f4efe4'], ['lila', 'im lila Haus', '#8e6aa8'],
+      ['orange', 'im orangen Haus', '#d98a3d']]) },
+    { name: 'Getränk', uniform: true, items: mk('trinkt', [
+      ['Minztee', 'Pfefferminztee'], ['Kamille', 'Kamillentee'], ['Früchte', 'Früchtetee'], ['Kakao', 'Kakao'],
+      ['Kaffee', 'Kaffee'], ['Saft', 'Apfelsaft'], ['Milch', 'Milch']]) },
+    { name: 'Gebäck', uniform: true, items: mk('backt', [
+      ['Kuchen', 'Apfelkuchen'], ['Zimt', 'Zimtschnecken'], ['Kekse', 'Kekse'], ['Brot', 'Brot'],
+      ['Muffins', 'Muffins'], ['Waffeln', 'Waffeln'], ['Brezeln', 'Brezeln']]) },
+    { name: 'Hobby', uniform: false, items: [
+      { lab: 'Krimis', v: 'liest', o: 'Krimis' }, { lab: 'Stricken', v: 'strickt', o: 'Schals' },
+      { lab: 'Malen', v: 'malt', o: 'Aquarelle' }, { lab: 'Schach', v: 'spielt', o: 'Schach' },
+      { lab: 'Muscheln', v: 'sammelt', o: 'Muscheln' }, { lab: 'Chor', v: 'singt', o: 'im Chor' },
+      { lab: 'Vögel', v: 'fotografiert', o: 'Vögel' }].map(function (x) { x.color = null; return x; }) },
+    { name: 'Tier', uniform: true, items: mk('hat', [
+      ['Katze', 'eine Katze'], ['Hund', 'einen Hund'], ['Hase', 'einen Hasen'], ['Sittich', 'einen Wellensittich'],
+      ['Igel', 'einen Igel'], ['Fisch', 'einen Goldfisch'], ['Pony', 'ein Pony']]) },
+    { name: 'Blume', uniform: true, items: mk('pflanzt', [
+      ['Rosen', 'Rosen'], ['Tulpen', 'Tulpen'], ['Lavendel', 'Lavendel'], ['Sonnenbl.', 'Sonnenblumen'],
+      ['Mohn', 'Mohn'], ['Veilchen', 'Veilchen'], ['Dahlien', 'Dahlien']]) }
+  ];
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
+/* Einsteinrätsel: n Häuser, k = n Kategorien (Kategorie 0 = Hausposition).
+   Zuordnungsgitter aus Blöcken je Kategorienpaar. Feldwerte: 1 = Kreuz (gehört nicht zusammen), 2 = Häkchen (gehört zusammen). */
+(function (root) {
+  'use strict';
+  var L = root.L4M, YES = 4, NO = 2;
+  var T = {
+    id: 'einstein', name: 'Einsteinrätsel', maxLevel: 2, cycle: true, tapCycles: true, noMove: true, preferMask: YES,
+    reasons: [
+      'In dieser Zeile oder Spalte ist nur noch ein Feld frei, oder ein Häkchen schließt die anderen aus.',
+      'Aus zwei Feldern in anderen Blöcken folgt dieses Feld: Wenn A zu B und B zu C gehört, gehört auch A zu C.',
+      'Ein Hinweis liefert hier den nächsten Schritt.'
+    ]
+  };
+  T.fullMask = function () { return 6; };
+  T.valueCount = function () { return 2; };
+  T.cellCount = function (p) { return (p.k * (p.k - 1) / 2) * p.n * p.n; };
+  T.rules = function () {
+    return 'Jedes Haus hat aus jeder Kategorie genau eine Eigenschaft, keine kommt zweimal vor. Tippe ein Feld: Kreuz heißt „gehört nicht zusammen“, Häkchen heißt „gehört zusammen“. Ein Häkchen setzt in seiner Zeile und Spalte automatisch helle Kreuze.';
+  };
+  T.label = function (v) { return v === 2 ? 'Häkchen' : 'Kreuz'; };
+
+  /* ---------- Struktur je (n, k) ---------- */
+  var cache = {};
+  function info(n, k) {
+    var key = n + 'x' + k, I = cache[key];
+    if (I) return I;
+    var off = [], cnt = 0, a, b, c, i, j, l, units = [], tri = [], blocks = [], u;
+    for (a = 0; a < k; a++) off.push([]);
+    for (a = 0; a < k - 1; a++) for (b = a + 1; b < k; b++) { off[a][b] = cnt; blocks.push([a, b]); cnt += n * n; }
+    function cell(a, i, b, j) { return a < b ? off[a][b] + i * n + j : off[b][a] + j * n + i; }
+    for (a = 0; a < k - 1; a++) for (b = a + 1; b < k; b++) {
+      for (i = 0; i < n; i++) { u = []; for (j = 0; j < n; j++) u.push(off[a][b] + i * n + j); units.push(u); }
+      for (j = 0; j < n; j++) { u = []; for (i = 0; i < n; i++) u.push(off[a][b] + i * n + j); units.push(u); }
+    }
+    for (a = 0; a < k - 2; a++) for (b = a + 1; b < k - 1; b++) for (c = b + 1; c < k; c++)
+      for (i = 0; i < n; i++) for (j = 0; j < n; j++) for (l = 0; l < n; l++)
+        tri.push(cell(a, i, b, j), cell(b, j, c, l), cell(a, i, c, l));
+    I = { n: n, k: k, off: off, cell: cell, units: units, tri: tri, blocks: blocks, total: cnt };
+    cache[key] = I;
+    return I;
+  }
+  T.blocks = function (p) { return info(p.n, p.k).blocks; };
+  T.cellBlock = function (p, i) { return Math.floor(i / (p.n * p.n)); };
+  T.cellName = function (p, i) {
+    var nn = p.n * p.n, bl = info(p.n, p.k).blocks[Math.floor(i / nn)], r = Math.floor((i % nn) / p.n), c = i % p.n;
+    function nm(ci, it) { return (ci === 0 ? '' : p.cats[ci].name + ' ') + p.cats[ci].items[it].lab; }
+    return nm(bl[0], r) + ' und ' + nm(bl[1], c);
+  };
+  /* Helles Auto-Kreuz: ein Häkchen in Zeile oder Spalte desselben Blocks (nur wenn das Feld selbst leer ist). */
+  T.autoX = function (p, entries, i) {
+    if (entries[i] !== 0) return false;
+    var n = p.n, nn = n * n, base = Math.floor(i / nn) * nn, r = Math.floor((i - base) / n), c = (i - base) % n, t;
+    for (t = 0; t < n; t++) {
+      if (t !== c && entries[base + r * n + t] === 2) return true;
+      if (t !== r && entries[base + t * n + c] === 2) return true;
+    }
+    return false;
+  };
+  T.skipCell = function (p, entries, i) { return T.autoX(p, entries, i); };
+  T.tapValue = function (p, entries, i) {
+    var cur = T.autoX(p, entries, i) ? 1 : entries[i];
+    return cur === 0 ? 1 : (cur === 1 ? 2 : 0);
+  };
+  /* Gelöst: nichts Falsches und alle Häkchen der Blöcke mit der Hausposition gesetzt. */
+  T.isSolved = function (p, entries) {
+    var i, nn = p.n * p.n, posCells = (p.k - 1) * nn;
+    for (i = 0; i < entries.length; i++) if (entries[i] !== 0 && entries[i] !== p.solution[i]) return false;
+    for (i = 0; i < posCells; i++) if (p.solution[i] === 2 && entries[i] !== 2) return false;
+    return true;
+  };
+
+  /* ---------- Hinweise als Regeln ---------- */
+  /* Rückgabe: -1 Widerspruch, 0 keine Änderung, 1 geändert */
+  function applyClue(I, dom, c) {
+    var n = I.n, ch = 0, h, j, x, x1, x2, A, B, cat, pc;
+    function pos(ct, it, hh) { return I.cell(0, hh, ct, it); }
+    function can(ct, it, hh) { return (dom[pos(ct, it, hh)] & YES) !== 0; }
+    function force(idx) { if (dom[idx] !== YES) { dom[idx] &= YES; if (!dom[idx]) return false; ch = 1; } return true; }
+    function drop(idx) { if (dom[idx] & YES) { dom[idx] &= ~YES; if (!dom[idx]) return false; ch = 1; } return true; }
+    function any(ct, it, from, to) { for (var t = from; t <= to; t++) if (can(ct, it, t)) return true; return false; }
+    A = c.a; B = c.b;
+    switch (c.t) {
+      case 'same': if (!force(I.cell(A[0], A[1], B[0], B[1]))) return -1; break;
+      case 'at': if (!force(pos(A[0], A[1], c.h))) return -1; break;
+      case 'next':
+        for (h = 0; h < n; h++) {
+          if (can(A[0], A[1], h) && !any(B[0], B[1], h - 1, h - 1) && !any(B[0], B[1], h + 1, h + 1) && !drop(pos(A[0], A[1], h))) return -1;
+          if (can(B[0], B[1], h) && !any(A[0], A[1], h - 1, h - 1) && !any(A[0], A[1], h + 1, h + 1) && !drop(pos(B[0], B[1], h))) return -1;
+        }
+        break;
+      case 'left1': /* A steht direkt links von B */
+        for (h = 0; h < n; h++) {
+          if (can(A[0], A[1], h) && !(h + 1 < n && can(B[0], B[1], h + 1)) && !drop(pos(A[0], A[1], h))) return -1;
+          if (can(B[0], B[1], h) && !(h > 0 && can(A[0], A[1], h - 1)) && !drop(pos(B[0], B[1], h))) return -1;
+        }
+        break;
+      case 'left': /* A steht irgendwo links von B */
+        for (h = 0; h < n; h++) {
+          if (can(A[0], A[1], h) && !any(B[0], B[1], h + 1, n - 1) && !drop(pos(A[0], A[1], h))) return -1;
+          if (can(B[0], B[1], h) && !any(A[0], A[1], 0, h - 1) && !drop(pos(B[0], B[1], h))) return -1;
+        }
+        break;
+      case 'either':
+        for (j = 0; j < n; j++) if (j !== c.js[0] && j !== c.js[1] && !drop(I.cell(A[0], A[1], c.c2, j))) return -1;
+        x1 = I.cell(A[0], A[1], c.c2, c.js[0]); x2 = I.cell(A[0], A[1], c.c2, c.js[1]);
+        if (dom[x1] === NO && !force(x2)) return -1;
+        if (dom[x2] === NO && !force(x1)) return -1;
+        break;
+    }
+    return ch;
+  }
+
+  /* Ebenen: 0 = Zeile/Spalte je Block, 1 = + Übertragung zwischen Blöcken, 2 = + Hinweise */
+  T.propagate = function (p, dom, level, once) {
+    var I = info(p.n, p.k), n = p.n, U = I.units, TR = I.tri, changed = true, u, q, k, m, ycnt, cand, last, x, y, z, sx, sy, sz, yes, no, unk, ci, r;
+    function st(d) { return d === YES ? 2 : (d === NO ? 1 : 0); }
+    while (changed) {
+      changed = false;
+      for (u = 0; u < U.length; u++) {
+        q = U[u]; ycnt = 0; cand = 0; last = -1;
+        for (k = 0; k < n; k++) {
+          m = dom[q[k]];
+          if (m === 0) return false;
+          if (m === YES) ycnt++;
+          if (m & YES) { cand++; last = q[k]; }
+        }
+        if (ycnt > 1 || cand === 0) return false;
+        if (ycnt === 1) {
+          for (k = 0; k < n; k++) if (dom[q[k]] !== YES && (dom[q[k]] & YES)) { dom[q[k]] &= ~YES; changed = true; }
+        } else if (cand === 1) { dom[last] = YES; changed = true; }
+      }
+      if (level >= 1) {
+        for (q = 0; q < TR.length; q += 3) {
+          x = TR[q]; y = TR[q + 1]; z = TR[q + 2];
+          sx = st(dom[x]); sy = st(dom[y]); sz = st(dom[z]);
+          yes = (sx === 2) + (sy === 2) + (sz === 2); no = (sx === 1) + (sy === 1) + (sz === 1); unk = 3 - yes - no;
+          if (yes === 2) {
+            if (no === 1) return false;
+            if (unk === 1) { m = sx === 0 ? x : (sy === 0 ? y : z); dom[m] = YES; changed = true; }
+          } else if (yes === 1 && no === 1 && unk === 1) {
+            m = sx === 0 ? x : (sy === 0 ? y : z); dom[m] = NO; changed = true;
+          }
+        }
+      }
+      if (level >= 2) {
+        for (ci = 0; ci < p.clues.length; ci++) {
+          r = applyClue(I, dom, p.clues[ci]);
+          if (r < 0) return false;
+          if (r > 0) changed = true;
+        }
+      }
+      if (once) break;
+    }
+    return true;
+  };
+
+  /* Hinweis-Leiter, Stufe 2: Welcher einzelne Hinweis bringt den nächsten Schritt? */
+  T.hintWithClues = function (p, good, entries, once, wantMask) {
+    var base = L.initDomains(p, good), I = info(p.n, p.k), N = base.length, c, d, i;
+    if (!T.propagate(p, base, 1, false)) return null;
+    for (c = 0; c < p.clues.length; c++) {
+      d = base.slice();
+      if (applyClue(I, d, p.clues[c]) < 0) continue;
+      if (!T.propagate(p, d, 1, !once ? false : true)) continue;
+      for (i = 0; i < N; i++) {
+        if (entries[i] === 0 && !T.autoX(p, entries, i) && L.isSingle(d[i]) && !L.isSingle(base[i]) && (!wantMask || d[i] === wantMask)) {
+          return { cell: i, value: L.lowBit(d[i]), level: 2, clue: c, reason: 'Hinweis ' + (c + 1) + ' liefert hier den nächsten Schritt.' };
+        }
+      }
+    }
+    return null;
+  };
+
+  /* ---------- Texte ---------- */
+  function R_(it) { return it.o + ' ' + it.v; }
+  function S_(it) { return 'Wer ' + R_(it); }
+  function P_(it) { return it.v + ' ' + it.o; }
+  function ord(h, n) {
+    if (h === 0) return 'ersten';
+    if (h === n - 1) return 'letzten';
+    if (n % 2 === 1 && h === (n - 1) / 2) return 'mittleren';
+    return ['', 'zweiten', 'dritten', 'vierten'][h];
+  }
+  function clueText(cats, n, c) {
+    var A = cats[c.a[0]].items[c.a[1]], B = c.b ? cats[c.b[0]].items[c.b[1]] : null, X, Y;
+    switch (c.t) {
+      case 'same': return c.rev ? S_(B) + ', ' + P_(A) + '.' : S_(A) + ', ' + P_(B) + '.';
+      case 'at': return S_(A) + ', wohnt im ' + ord(c.h, n) + ' Haus.';
+      case 'next': return c.rev ? S_(B) + ', wohnt neben dem, der ' + R_(A) + '.' : S_(A) + ', wohnt neben dem, der ' + R_(B) + '.';
+      case 'left1': return c.rev ? S_(B) + ', wohnt direkt rechts von dem, der ' + R_(A) + '.' : S_(A) + ', wohnt direkt links von dem, der ' + R_(B) + '.';
+      case 'left': return c.rev ? S_(B) + ', wohnt irgendwo rechts von dem, der ' + R_(A) + '.' : S_(A) + ', wohnt irgendwo links von dem, der ' + R_(B) + '.';
+      default:
+        X = cats[c.c2].items[c.js[0]]; Y = cats[c.c2].items[c.js[1]];
+        return S_(A) + ', ' + X.v + ' entweder ' + X.o + ' oder ' + Y.o + '.';
+    }
+  }
+
+  var CFG = {
+    easy:   { types: ['same', 'at'], need: [['same'], ['at']] },
+    medium: { types: ['same', 'at', 'next', 'left1'], need: [['same'], ['at'], ['next', 'left1']] },
+    hard:   { types: ['same', 'at', 'next', 'left1', 'left', 'either'], need: [['same'], ['at'], ['next', 'left1'], ['left'], ['either']] }
+  };
+
+  /* o: {n, diff, seed}. Lösung würfeln, wahre Hinweise sammeln, so lange ergänzen bis ohne Raten lösbar,
+     dann Hinweise streichen, solange es lösbar bleibt (Pflicht-Hinweisarten der Stufe bleiben erhalten). */
+  T.generate = function (o) {
+    var n = o.n, k = n, cfg = CFG[o.diff], attempt;
+    for (attempt = 0; attempt < 20; attempt++) {
+      var p = build(n, k, cfg, o.diff, o.seed + attempt * 7919);
+      if (p) return p;
+    }
+    throw new Error('Einsteinrätsel konnte nicht erzeugt werden');
+  };
+
+  function build(n, k, cfg, diff, seed) {
+    var rng = L.makeRng(seed), W = L.words, order = [], i, c, h, j, a, b;
+    for (i = 0; i < W.length; i++) order.push(i);
+    rng.shuffle(order);
+    var cats = [{ name: 'Haus', items: [] }], itemAt = [null], hpos = [null];
+    var posItems = [];
+    for (h = 0; h < n; h++) cats[0].items.push({ lab: 'Haus ' + (h + 1) });
+    for (c = 1; c < k; c++) {
+      var w = W[order[c - 1]], pick = [];
+      for (i = 0; i < w.items.length; i++) pick.push(i);
+      rng.shuffle(pick);
+      var items = pick.slice(0, n).map(function (x) { return w.items[x]; });
+      cats.push({ name: w.name, house: !!w.house, uniform: w.uniform, items: items });
+      var perm = []; for (h = 0; h < n; h++) perm.push(h);
+      rng.shuffle(perm);
+      itemAt[c] = perm; /* Haus h → Eintrag perm[h] */
+      hpos[c] = []; for (h = 0; h < n; h++) hpos[c][perm[h]] = h;
+    }
+    hpos[0] = []; for (h = 0; h < n; h++) hpos[0][h] = h;
+
+    /* Lösung als Feldwerte */
+    var I = info(n, k), sol = new Array(I.total).fill(1);
+    I.blocks.forEach(function (bl, bi) {
+      for (i = 0; i < n; i++) for (j = 0; j < n; j++) if (hpos[bl[0]][i] === hpos[bl[1]][j]) sol[bi * n * n + i * n + j] = 2;
+    });
+
+    /* wahre Hinweise */
+    var cands = [], ok = {}, t;
+    cfg.types.forEach(function (x) { ok[x] = true; });
+    function add(cl) { if (ok[cl.t]) cands.push(cl); }
+    var c1, c2, i1, i2, hA, hB, T_, o2;
+    for (c1 = 1; c1 < k; c1++) {
+      for (h = 0; h < n; h++) {
+        if (c1 + 1 < k) for (c2 = c1 + 1; c2 < k; c2++) add({ t: 'same', a: [c1, itemAt[c1][h]], b: [c2, itemAt[c2][h]], rev: rng.next() < 0.5 });
+        if (!cats[c1].house) add({ t: 'at', a: [c1, itemAt[c1][h]], h: h });
+      }
+      for (i1 = 0; i1 < n; i1++) {
+        for (c2 = c1 + 1; c2 < k; c2++) for (i2 = 0; i2 < n; i2++) {
+          hA = hpos[c1][i1]; hB = hpos[c2][i2];
+          if (Math.abs(hA - hB) === 1) add({ t: 'next', a: [c1, i1], b: [c2, i2], rev: rng.next() < 0.5 });
+          if (hB === hA + 1) add({ t: 'left1', a: [c1, i1], b: [c2, i2], rev: rng.next() < 0.5 });
+          if (hA === hB + 1) add({ t: 'left1', a: [c2, i2], b: [c1, i1], rev: rng.next() < 0.5 });
+          if (hA < hB) add({ t: 'left', a: [c1, i1], b: [c2, i2], rev: rng.next() < 0.5 });
+          if (hA > hB) add({ t: 'left', a: [c2, i2], b: [c1, i1], rev: rng.next() < 0.5 });
+        }
+        for (c2 = 1; c2 < k; c2++) {
+          if (c2 === c1 || !cats[c2].uniform) continue;
+          T_ = itemAt[c2][hpos[c1][i1]];
+          for (o2 = 0; o2 < n; o2++) if (o2 !== T_) add({ t: 'either', a: [c1, i1], c2: c2, js: rng.shuffle([T_, o2]) });
+        }
+      }
+    }
+    rng.shuffle(cands);
+
+    var p = { type: 'einstein', n: n, k: k, diff: diff, cats: cats, clues: [], givens: new Array(I.total).fill(0), solution: sol };
+    function solvable() {
+      var dom = L.initDomains(p), q;
+      if (!T.propagate(p, dom, 2, false)) return false;
+      for (q = 0; q < dom.length; q++) if (!L.isSingle(dom[q])) return false;
+      return true;
+    }
+    var picked = [];
+    cfg.need.forEach(function (grp) {
+      for (var q = 0; q < cands.length; q++) if (grp.indexOf(cands[q].t) >= 0 && picked.indexOf(cands[q]) < 0) { picked.push(cands[q]); break; }
+    });
+    p.clues = picked.slice();
+    var idx = 0;
+    while (!solvable()) {
+      if (idx >= cands.length) return null;
+      if (p.clues.indexOf(cands[idx]) < 0) p.clues.push(cands[idx]);
+      idx++;
+    }
+    function needOk(list) {
+      return cfg.need.every(function (grp) { return list.some(function (cl) { return grp.indexOf(cl.t) >= 0; }); });
+    }
+    var tryOrder = rng.shuffle(p.clues.slice()), q, rest;
+    for (q = 0; q < tryOrder.length; q++) {
+      rest = p.clues.filter(function (cl) { return cl !== tryOrder[q]; });
+      if (!needOk(rest)) continue;
+      var keep = p.clues; p.clues = rest;
+      if (!solvable()) p.clues = keep;
+    }
+    rng.shuffle(p.clues);
+    p.clues.forEach(function (cl) { cl.text = clueText(cats, n, cl); delete cl.rev; });
+    return p;
+  }
+
+  L.register(T);
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
 /* Speicher: Einstellungen, gelöste Level, Bestzeiten. Fällt ohne localStorage still auf den Arbeitsspeicher zurück. */
 (function (root) {
   'use strict';
@@ -885,6 +1276,7 @@ window.L4M_LEVELS = {"numbers":[{"type":"numbers","n":4,"diff":"easy","givens":[
 
   R.label = function (type, v) {
     if (type === 'numbers') return 'Zahl ' + v;
+    if (type === 'einstein') return v === 2 ? 'Häkchen' : 'Kreuz';
     if (type === 'symbols') return v === 1 ? 'Kreis' : 'Quadrat';
     return v === 2 ? 'Stern' : 'Kein Stern';
   };
@@ -951,6 +1343,74 @@ window.L4M_LEVELS = {"numbers":[{"type":"numbers","n":4,"diff":"easy","givens":[
 
 </script>
 <script>
+/* Einsteinrätsel-Oberfläche (HTML): Hinweisliste, Block-Übersicht (Treppe) und der gewählte Block als Gitter. */
+(function (root) {
+  'use strict';
+  var L = root.L4M;
+  var CHK = '<svg viewBox="0 0 100 100" aria-hidden="true"><path class="chk" d="M20 54 L42 76 L80 26"/></svg>';
+  var CRS = '<svg viewBox="0 0 100 100" aria-hidden="true"><path class="crs{A}" d="M25 25 L75 75 M75 25 L25 75"/></svg>';
+
+  function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+  function lab(cat, it) {
+    return (it.color ? '<i class="dot" style="background:' + it.color + '"></i>' : '') + esc(it.lab);
+  }
+
+  /* v: {p, entries, blk, hint, showErrors, struck} */
+  L.renderE = {
+    draw: function (el, v) {
+      var p = v.p, n = p.n, k = p.k, T = L.types.einstein, blocks = T.blocks(p), nn = n * n, html = [], i, a, b, bi, r, c;
+
+      /* Hinweise */
+      html.push('<ol class="clues" aria-label="Hinweise">');
+      p.clues.forEach(function (cl, ci) {
+        html.push('<li data-clue="' + ci + '"' + (v.struck[ci] ? ' class="struck"' : '') + '>' + esc(cl.text) + '</li>');
+      });
+      html.push('</ol>');
+
+      /* Block-Übersicht: eine Treppe aus Kategorie-Paaren */
+      html.push('<div class="stair" style="grid-template-columns:56px repeat(' + (k - 1) + ',1fr)" role="group" aria-label="Blöcke">');
+      html.push('<span></span>');
+      for (b = 1; b < k; b++) html.push('<span class="hd">' + esc(p.cats[b].name) + '</span>');
+      for (a = 0; a < k - 1; a++) {
+        html.push('<span class="hd">' + esc(p.cats[a].name) + '</span>');
+        for (b = 1; b < k; b++) {
+          if (b <= a) { html.push('<span></span>'); continue; }
+          bi = blocks.findIndex(function (x) { return x[0] === a && x[1] === b; });
+          var done = 0, bad = false;
+          for (i = bi * nn; i < (bi + 1) * nn; i++) {
+            if (v.entries[i] === 2) done++;
+            if (v.showErrors && L.isError(p, v.entries, i)) bad = true;
+          }
+          html.push('<button class="sb' + (bi === v.blk ? ' on' : '') + (done === n && !bad ? ' ok' : '') + (bad ? ' bad' : '') +
+            '" data-blk="' + bi + '" aria-label="' + esc(p.cats[a].name + ' mit ' + p.cats[b].name) + ', ' + done + ' von ' + n + '">' + done + '/' + n + '</button>');
+        }
+      }
+      html.push('</div>');
+
+      /* Gewählter Block */
+      var bl = blocks[v.blk], ca = p.cats[bl[0]], cb = p.cats[bl[1]], base = v.blk * nn;
+      html.push('<div class="btitle">' + esc(ca.name) + ' × ' + esc(cb.name) + '</div>');
+      html.push('<div class="egrid" style="grid-template-columns:64px repeat(' + n + ',1fr)">');
+      html.push('<span class="eh"></span>');
+      for (c = 0; c < n; c++) html.push('<span class="eh">' + lab(cb, cb.items[c]) + '</span>');
+      for (r = 0; r < n; r++) {
+        html.push('<span class="eh row">' + lab(ca, ca.items[r]) + '</span>');
+        for (c = 0; c < n; c++) {
+          i = base + r * n + c;
+          var val = v.entries[i], auto = T.autoX(p, v.entries, i), bad2 = v.showErrors && L.isError(p, v.entries, i);
+          var cls = 'ecell' + (bad2 ? ' e' : '') + (v.hint === i ? ' h' : '');
+          var inner = val === 2 ? CHK : (val === 1 ? CRS.replace('{A}', '') : (auto ? CRS.replace('{A}', ' auto') : ''));
+          html.push('<button class="' + cls + '" data-i="' + i + '" aria-label="' + esc(ca.items[r].lab + ' und ' + cb.items[c].lab) + '">' + inner + '</button>');
+        }
+      }
+      html.push('</div>');
+      el.innerHTML = html.join('');
+    }
+  };
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+<script>
 /* Spielzustand: Eingaben, Rückgängig, Hinweis, Timer, Gewinnerkennung. Kein DOM-Zugriff. */
 (function (root) {
   'use strict';
@@ -968,7 +1428,7 @@ window.L4M_LEVELS = {"numbers":[{"type":"numbers","n":4,"diff":"easy","givens":[
 
   G.start = function (p, meta) {
     G.stop();
-    S = { p: p, meta: meta, entries: p.givens.slice(), sel: -1, hist: [], hint: null, msg: '', acc: 0, t0: now(), done: false, timer: setInterval(tick, 250) };
+    S = { p: p, meta: meta, entries: p.givens.slice(), sel: -1, blk: 0, struck: [], hist: [], hint: null, msg: '', acc: 0, t0: now(), done: false, timer: setInterval(tick, 250) };
     change(); tick();
   };
   G.stop = function () { if (S && S.timer) clearInterval(S.timer); S = null; };
@@ -1002,6 +1462,7 @@ window.L4M_LEVELS = {"numbers":[{"type":"numbers","n":4,"diff":"easy","givens":[
     if (!S || S.done) return;
     var same = S.sel === i;
     S.sel = i;
+    if (type().tapCycles) { if (!isGiven(i)) place(i, type().tapValue(S.p, S.entries, i)); else change(); return; }
     if (same && type().cycle && !isGiven(i)) place(i, (S.entries[i] + 1) % (type().valueCount(S.p) + 1));
     else change();
   };
@@ -1020,8 +1481,11 @@ window.L4M_LEVELS = {"numbers":[{"type":"numbers","n":4,"diff":"easy","givens":[
     change();
   };
 
+  G.setBlock = function (b) { if (S && !S.done) { S.blk = b; change(); } };
+  G.toggleClue = function (c) { if (S) { S.struck[c] = !S.struck[c]; change(); } };
+
   G.move = function (dr, dc) {
-    if (!S || S.done) return;
+    if (!S || S.done || type().noMove) return;
     var n = S.p.n, r, c;
     if (S.sel < 0) { S.sel = 0; change(); return; }
     r = Math.min(n - 1, Math.max(0, ((S.sel / n) | 0) + dr));
@@ -1033,27 +1497,31 @@ window.L4M_LEVELS = {"numbers":[{"type":"numbers","n":4,"diff":"easy","givens":[
   G.hint = function () {
     if (!S || S.done) return;
     var p = S.p, i, wrong = -1;
-    for (i = 0; i < p.n * p.n; i++) if (L.isError(p, S.entries, i)) { wrong = i; break; }
+    for (i = 0; i < L.cellCount(p); i++) if (L.isError(p, S.entries, i)) { wrong = i; break; }
     if (wrong >= 0) {
       S.hint = { cell: wrong, reveal: false }; S.sel = wrong;
+      if (type().cellBlock) S.blk = type().cellBlock(p, wrong);
       S.msg = 'Dieses Feld ist falsch. Korrigiere es zuerst.';
       L.audio.play('hint'); change(); return;
     }
     if (S.hint && S.hint.value && !S.hint.reveal) {
       S.hint.reveal = true;
-      S.msg = 'Gesucht: ' + L.render.label(p.type, S.hint.value) + '. ' + S.hint.reason;
+      S.msg = 'Gesucht: ' + L.render.label(p.type, S.hint.value) + '. ' + S.hint.reason + where(S.hint.cell);
       change(); return;
     }
     var h = L.findHint(p, S.entries);
     if (!h) return;
     S.hint = { cell: h.cell, value: h.value, reason: h.reason, reveal: false };
     S.sel = h.cell;
-    S.msg = h.reason + ' (Nochmal „Hinweis“ tippen verrät den Wert.)';
+    if (type().cellBlock) S.blk = type().cellBlock(p, h.cell);
+    S.msg = h.reason + where(h.cell) + ' (Nochmal „Hinweis“ tippen verrät den Wert.)';
     L.audio.play('hint'); change();
   };
 
+  function where(i) { return type().cellName ? ' Feld: ' + type().cellName(S.p, i) + '.' : ''; }
+
   G.view = function () {
-    return S && { p: S.p, entries: S.entries, sel: S.sel, hint: S.hint ? S.hint.cell : -1, showErrors: L.store.settings().errors, msg: S.msg, done: S.done, canUndo: S.hist.length > 0 };
+    return S && { p: S.p, entries: S.entries, sel: S.sel, blk: S.blk, struck: S.struck, hint: S.hint ? S.hint.cell : -1, showErrors: L.store.settings().errors, msg: S.msg, done: S.done, canUndo: S.hist.length > 0 };
   };
 })(typeof window !== 'undefined' ? window : globalThis);
 
@@ -1065,8 +1533,10 @@ window.L4M_LEVELS = {"numbers":[{"type":"numbers","n":4,"diff":"easy","givens":[
   var L = window.L4M, G = L.game, R = L.render, S = L.store;
   function $(id) { return document.getElementById(id); }
 
-  var TYPES = ['numbers', 'symbols', 'stars'];
-  var INFO = { numbers: { sizes: [4, 6] }, symbols: { sizes: [6, 8] }, stars: { sizes: [5, 7] } };
+  var TYPES = ['numbers', 'symbols', 'stars', 'einstein'];
+  var INFO = { numbers: { sizes: [4, 6] }, symbols: { sizes: [6, 8] }, stars: { sizes: [5, 7] }, einstein: { sizes: null } };
+  var E_SIZE = { easy: 3, medium: 4, hard: 5 };
+  function sizeLabel(p) { return p.type === 'einstein' ? p.n + ' Häuser' : p.n + '×' + p.n; }
   var DIFFS = [['easy', 'Leicht'], ['medium', 'Mittel'], ['hard', 'Schwer']];
   var DIFF_LABEL = { easy: 'Leicht', medium: 'Mittel', hard: 'Schwer' };
   var DOTS = { easy: '●○○', medium: '●●○', hard: '●●●' };
@@ -1123,7 +1593,7 @@ window.L4M_LEVELS = {"numbers":[{"type":"numbers","n":4,"diff":"easy","givens":[
       (window.L4M_LEVELS[t] || []).forEach(function (p, i) {
         var tm = S.levelTime(t, i);
         html += '<button class="lv' + (tm ? ' done' : '') + '" data-t="' + t + '" data-i="' + i + '">' +
-          '<span class="ln">' + (i + 1) + '</span><span class="ls">' + p.n + '×' + p.n + '</span>' +
+          '<span class="ln">' + (i + 1) + '</span><span class="ls">' + sizeLabel(p) + '</span>' +
           '<span class="ld" aria-label="' + DIFF_LABEL[p.diff] + '">' + DOTS[p.diff] + '</span>' +
           (tm ? '<span class="lt">✓ ' + fmt(tm) + '</span>' : '') + '</button>';
       });
@@ -1145,11 +1615,13 @@ window.L4M_LEVELS = {"numbers":[{"type":"numbers","n":4,"diff":"easy","givens":[
   }
   function renderRandom() {
     seg('rnd-type', TYPES.map(name), TYPES.indexOf(rnd.type), function (k) { rnd.type = TYPES[k]; rnd.size = 0; renderRandom(); });
-    seg('rnd-size', INFO[rnd.type].sizes.map(function (n) { return n + '×' + n; }), rnd.size, function (k) { rnd.size = k; renderRandom(); });
+    var sizes = INFO[rnd.type].sizes;
+    $('rnd-size-h').hidden = $('rnd-size').hidden = !sizes;
+    if (sizes) seg('rnd-size', sizes.map(function (n) { return n + '×' + n; }), rnd.size, function (k) { rnd.size = k; renderRandom(); });
     seg('rnd-diff', DIFFS.map(function (d) { return d[1]; }), DIFFS.map(function (d) { return d[0]; }).indexOf(rnd.diff), function (k) { rnd.diff = DIFFS[k][0]; renderRandom(); });
   }
   function startRandom() {
-    var btn = $('rnd-go'), n = INFO[rnd.type].sizes[rnd.size], type = rnd.type, diff = rnd.diff;
+    var btn = $('rnd-go'), type = rnd.type, diff = rnd.diff, n = INFO[type].sizes ? INFO[type].sizes[rnd.size] : E_SIZE[diff];
     btn.disabled = true; btn.textContent = 'Wird erzeugt …';
     setTimeout(function () {
       var p = L.generate(type, { n: n, diff: diff, seed: Math.floor(Math.random() * 4294967296) });
@@ -1163,7 +1635,9 @@ window.L4M_LEVELS = {"numbers":[{"type":"numbers","n":4,"diff":"easy","givens":[
     ctx = meta;
     $('win').hidden = true;
     $('game-title').textContent = meta.mode === 'level' ? 'Level ' + (meta.idx + 1) : 'Zufallsrätsel';
-    $('game-sub').textContent = p.n + '×' + p.n + ' · ' + DIFF_LABEL[p.diff];
+    $('game-sub').textContent = sizeLabel(p) + ' · ' + DIFF_LABEL[p.diff];
+    var isE = p.type === 'einstein';
+    $('board').style.display = isE ? 'none' : ''; $('einstein').hidden = !isE; $('palette').hidden = isE;
     $('rules').textContent = L.types[p.type].rules(p);
     buildPalette(p);
     show('game');
@@ -1181,7 +1655,7 @@ window.L4M_LEVELS = {"numbers":[{"type":"numbers","n":4,"diff":"easy","givens":[
   function redraw() {
     var v = G.view();
     if (!v) return;
-    R.draw($('board'), v);
+    if (v.p.type === 'einstein') L.renderE.draw($('einstein'), v); else R.draw($('board'), v);
     $('msg').textContent = v.msg;
     $('act-undo').disabled = !v.canUndo || v.done;
     $('act-hint').disabled = v.done;
@@ -1209,6 +1683,10 @@ window.L4M_LEVELS = {"numbers":[{"type":"numbers","n":4,"diff":"easy","givens":[
   });
   $('rnd-go').addEventListener('click', startRandom);
   $('board').addEventListener('click', function (e) { var g = e.target.closest('[data-i]'); if (g) G.tap(+g.getAttribute('data-i')); });
+  $('einstein').addEventListener('click', function (e) {
+    var c = e.target.closest('[data-i]'), b = e.target.closest('[data-blk]'), q = e.target.closest('[data-clue]');
+    if (c) G.tap(+c.getAttribute('data-i')); else if (b) G.setBlock(+b.getAttribute('data-blk')); else if (q) G.toggleClue(+q.getAttribute('data-clue'));
+  });
   $('palette').addEventListener('click', function (e) { var b = e.target.closest('.pal'); if (b) G.setValue(+b.getAttribute('data-v')); });
   $('act-undo').addEventListener('click', G.undo);
   $('act-hint').addEventListener('click', G.hint);

@@ -41,7 +41,7 @@
     <section id="screen-random" class="screen" hidden>
       <h2>Rätselart</h2>
       <div id="rnd-type" class="seg"></div>
-      <h2>Größe</h2>
+      <h2 id="rnd-size-h">Größe</h2>
       <div id="rnd-size" class="seg"></div>
       <h2>Stufe</h2>
       <div id="rnd-diff" class="seg"></div>
@@ -50,7 +50,7 @@
 
     <section id="screen-game" class="screen" hidden>
       <div class="gameinfo"><strong id="game-title"></strong><span id="game-sub"></span></div>
-      <div class="boardwrap"><svg id="board" role="group" aria-label="Rätselgitter" xmlns="http://www.w3.org/2000/svg"></svg></div>
+      <div class="boardwrap"><svg id="board" role="group" aria-label="Rätselgitter" xmlns="http://www.w3.org/2000/svg"></svg><div id="einstein" hidden></div></div>
       <p id="msg" class="msg" aria-live="polite"></p>
       <div id="palette" class="palette"></div>
       <div class="actions">
@@ -90,9 +90,12 @@
 <script src="js/type-numbers.js"></script>
 <script src="js/type-symbols.js"></script>
 <script src="js/type-stars.js"></script>
+<script src="js/words.js"></script>
+<script src="js/type-einstein.js"></script>
 <script src="js/storage.js"></script>
 <script src="js/audio.js"></script>
 <script src="js/render.js"></script>
+<script src="js/render-einstein.js"></script>
 <script src="js/game.js"></script>
 <script src="js/app.js"></script>
 </body>

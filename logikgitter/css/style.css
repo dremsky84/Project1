@@ -137,3 +137,43 @@ h2 { font-size: .85rem; text-transform: uppercase; letter-spacing: .12em; color:
   .overlay { animation: fade .25s ease-out; }
   @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
 }
+
+/* Einsteinrätsel */
+#einstein { max-width: 440px; margin: 0 auto; }
+.clues {
+  margin: 0 0 12px; padding: 8px 12px 8px 34px; max-height: 34vh; overflow-y: auto; font-size: .93rem;
+  background: var(--paper); border: 2px solid var(--line); border-radius: 12px;
+}
+.clues li { padding: 5px 0; cursor: pointer; }
+.clues li + li { border-top: 1px dotted var(--line); }
+.clues li.struck { text-decoration: line-through; color: var(--muted); }
+.stair { display: grid; gap: 4px; margin: 0 0 12px; align-items: center; }
+.stair .hd { color: var(--muted); font-size: .72rem; text-align: center; line-height: 1.1; }
+.stair .sb {
+  min-height: 36px; border: 2px solid var(--line-strong); border-radius: 8px; background: var(--paper); color: var(--ink);
+  font: inherit; font-size: .8rem; cursor: pointer; font-variant-numeric: tabular-nums; padding: 2px;
+}
+.stair .sb.ok { background: var(--cell-given); }
+.stair .sb.bad { border-color: var(--err); color: var(--err); }
+.stair .sb.on { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
+.btitle { text-align: center; color: var(--muted); font-size: .9rem; margin: 4px 0 6px; }
+.egrid { display: grid; border: 3px solid var(--line-strong); border-radius: 10px; overflow: hidden; background: var(--cell); }
+.egrid .eh {
+  display: flex; align-items: center; justify-content: center; gap: 3px; text-align: center; padding: 4px 2px;
+  font-size: .76rem; color: var(--ink); background: var(--paper); line-height: 1.1; overflow-wrap: anywhere;
+  border-left: 1px solid var(--line); border-top: 1px solid var(--line);
+}
+.egrid .eh.row { justify-content: flex-start; padding-left: 6px; }
+.egrid .eh:nth-child(-n+8) { border-top: 0; }
+.dot { display: inline-block; width: 11px; height: 11px; border-radius: 50%; border: 1px solid var(--line-strong); flex: none; }
+.ecell {
+  aspect-ratio: 1; min-height: 46px; padding: 0; border: 0; border-top: 1px solid var(--line); border-left: 1px solid var(--line);
+  background: var(--cell); display: flex; align-items: center; justify-content: center; cursor: pointer; font: inherit;
+}
+.ecell svg { width: 58%; height: 58%; pointer-events: none; }
+.ecell.e { background: var(--err-bg); }
+.ecell.h { background: var(--hint); }
+.chk { fill: none; stroke: var(--sage); stroke-width: 13; stroke-linecap: round; stroke-linejoin: round; }
+.crs { fill: none; stroke: var(--muted); stroke-width: 11; stroke-linecap: round; }
+.crs.auto { opacity: .35; }
+.ecell.e .chk, .ecell.e .crs { stroke: var(--err); }

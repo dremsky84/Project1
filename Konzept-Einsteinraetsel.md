@@ -64,11 +64,4 @@ Ein weiterer Rätseltyp für Logik4Me: das Einsteinrätsel. Mehrere Häuser steh
 - Die bisherigen Einstellungen (Dunkelmodus, Töne, Timer, Fehleranzeige) gelten auch für diesen Typ.
 
 ## Offene Fragen
-1. Wie groß soll der Klassiker sein? Ich hatte vorher "150 Felder" genannt, das war falsch.
-   - Variante A (Vorschlag): 5 Häuser, 5 Kategorien einschließlich der Hausposition, also 4 Eigenschaften. Das sind 10 Blöcke mit zusammen 250 Feldern.
-   - Variante B: wie im Original, 5 Eigenschaften plus Hausposition. Das sind 15 Blöcke mit zusammen 375 Feldern, deutlich mehr Tippen am Handy.
-2. Wie soll das Gitter am Handy aufgebaut sein?
-   - Reiter mit einem Block je Ansicht (Vorschlag), oder alle Blöcke untereinander zum Scrollen, oder ein großes Treppengitter zum Zoomen.
-3. Reicht es, dass das Rätsel gelöst ist, sobald alle Häkchen in den Blöcken mit der Hausposition stimmen (Vorschlag)? Oder sollen alle Blöcke komplett ausgefüllt sein?
-4. Soll der Zufallsmodus beim Einsteinrätsel nur die Stufe abfragen, weil Größe und Stufe zusammenhängen (Vorschlag)?
-5. Dürfen die Eigenschaften ohne Bilder auskommen, nur als Text und bei der Hausfarbe mit einem Farbpunkt (Vorschlag)?
+Keine mehr. Du hast alle Vorschläge freigegeben: Klassiker mit 4 Eigenschaften plus Hausposition (250 Felder), Reiter-Übersicht mit einem Block je Ansicht, Gewinn über die Positions-Blöcke, Zufallsmodus nur mit Stufenwahl, Eigenschaften als Text mit Farbpunkt bei der Hausfarbe.

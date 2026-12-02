@@ -2,6 +2,8 @@
    Aufruf: node tools/build-levels.js */
 var fs = require('fs'), path = require('path');
 require('../js/core.js');
+require('../js/words.js');
+require('../js/type-einstein.js');
 require('../js/type-numbers.js');
 require('../js/type-symbols.js');
 require('../js/type-stars.js');
@@ -10,7 +12,8 @@ var L = globalThis.L4M;
 var SPEC = {
   numbers: [[4, 'easy'], [4, 'medium'], [5, 'easy'], [5, 'medium'], [6, 'medium'], [6, 'hard']],
   symbols: [[4, 'easy'], [6, 'easy'], [6, 'medium'], [6, 'hard'], [8, 'medium'], [8, 'hard']],
-  stars:   [[5, 'easy'], [5, 'medium'], [6, 'easy'], [6, 'medium'], [7, 'medium'], [7, 'hard']]
+  stars:   [[5, 'easy'], [5, 'medium'], [6, 'easy'], [6, 'medium'], [7, 'medium'], [7, 'hard']],
+  einstein: [[3, 'easy'], [3, 'easy'], [4, 'medium'], [4, 'medium'], [5, 'hard'], [5, 'hard']]
 };
 var out = {};
 Object.keys(SPEC).forEach(function (type) {

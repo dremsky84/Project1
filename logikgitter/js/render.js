@@ -27,6 +27,7 @@
 
   R.label = function (type, v) {
     if (type === 'numbers') return 'Zahl ' + v;
+    if (type === 'einstein') return v === 2 ? 'Häkchen' : 'Kreuz';
     if (type === 'symbols') return v === 1 ? 'Kreis' : 'Quadrat';
     return v === 2 ? 'Stern' : 'Kein Stern';
   };

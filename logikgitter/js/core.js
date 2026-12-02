@@ -37,9 +37,11 @@
   L.lowBit = function (m) { return 31 - Math.clz32(m & -m); };
   L.highBit = function (m) { return 31 - Math.clz32(m); };
 
+  L.cellCount = function (p) { var t = L.types[p.type]; return t.cellCount ? t.cellCount(p) : p.n * p.n; };
+
   L.initDomains = function (p, fixed) {
     var t = L.types[p.type], full = t.fullMask(p), dom = [], i, v;
-    for (i = 0; i < p.n * p.n; i++) {
+    for (i = 0; i < L.cellCount(p); i++) {
       v = p.givens[i] || (fixed ? fixed[i] : 0);
       dom.push(v ? (1 << v) : full);
     }
@@ -56,7 +58,7 @@
 
   /* Zählt Lösungen per Suche (bis limit). Gibt Wertelisten zurück. */
   L.findSolutions = function (p, limit) {
-    var t = L.types[p.type], out = [], N2 = p.n * p.n;
+    var t = L.types[p.type], out = [], N2 = L.cellCount(p);
     function rec(dom) {
       if (out.length >= limit) return;
       if (!t.propagate(p, dom, t.maxLevel, false)) return;
@@ -82,6 +84,7 @@
 
   L.isSolved = function (p, entries) {
     var t = L.types[p.type], i;
+    if (t.isSolved) return t.isSolved(p, entries);
     for (i = 0; i < p.n * p.n; i++) {
       if (entries[i] === p.solution[i]) continue;
       if (t.preferMask && entries[i] === 0 && (1 << p.solution[i]) !== t.preferMask) continue; /* Stern-Rätsel: leere Nicht-Stern-Felder zählen */
@@ -93,16 +96,21 @@
   /* Hinweis-Leiter: sucht den einfachsten nächsten Schritt.
      1) einzelne Schlussfolgerung je Regelstufe, 2) Kette mehrerer Schlüsse, 3) Notlösung. */
   L.findHint = function (p, entries) {
-    var t = L.types[p.type], N2 = p.n * p.n, good = [], i, level, pass, chain, dom;
+    var t = L.types[p.type], N2 = L.cellCount(p), good = [], i, level, pass, chain, dom, hc;
     for (i = 0; i < N2; i++) good.push(entries[i] && entries[i] === p.solution[i] ? entries[i] : 0);
     for (chain = 0; chain < 2; chain++) {
       for (pass = 0; pass < 2; pass++) {
         if (pass === 0 && !t.preferMask) continue;
         for (level = 0; level <= t.maxLevel; level++) {
+          if (level === t.maxLevel && t.hintWithClues) {
+            hc = t.hintWithClues(p, good, entries, chain === 0, pass === 0 ? t.preferMask : 0);
+            if (hc) return hc;
+            if (chain === 0) continue;
+          }
           dom = L.initDomains(p, good);
           if (!t.propagate(p, dom, level, chain === 0)) continue;
           for (i = 0; i < N2; i++) {
-            if (entries[i] === 0 && L.isSingle(dom[i]) && (pass === 1 || dom[i] === t.preferMask)) {
+            if (entries[i] === 0 && !(t.skipCell && t.skipCell(p, entries, i)) && L.isSingle(dom[i]) && (pass === 1 || dom[i] === t.preferMask)) {
               return {
                 cell: i, value: L.lowBit(dom[i]), level: level,
                 reason: chain === 0 ? t.reasons[level] : 'Erst durch mehrere Schlussfolgerungen nacheinander bleibt hier nur ein Wert übrig.'
@@ -113,7 +121,7 @@
       }
     }
     for (i = 0; i < N2; i++) {
-      if (entries[i] === 0 && (!t.preferMask || (1 << p.solution[i]) === t.preferMask)) {
+      if (entries[i] === 0 && !(t.skipCell && t.skipCell(p, entries, i)) && (!t.preferMask || (1 << p.solution[i]) === t.preferMask)) {
         return { cell: i, value: p.solution[i], level: -1, reason: 'Hier hilft einfaches Schlussfolgern nicht weiter. Probiere eine Annahme und prüfe, ob sie zu einem Widerspruch führt.' };
       }
     }
