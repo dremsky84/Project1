@@ -54,10 +54,7 @@ h2 { font-size: .85rem; text-transform: uppercase; letter-spacing: .12em; color:
 
 /* Menü */
 #screen-menu { text-align: center; padding-top: 8px; }
-.logo svg { display: block; margin: 0 auto; }
-.logo-bg { fill: var(--paper); stroke: var(--line-strong); stroke-width: 6; }
-.logo-grid { stroke: var(--line); stroke-width: 4; fill: none; }
-.logo-o { fill: var(--accent); } .logo-q { fill: var(--sage); } .logo-s { fill: var(--accent); } .logo-d { fill: var(--muted); }
+.logo img { display: block; margin: 0 auto; width: min(220px, 62vw); height: auto; border-radius: 28px; border: 3px solid var(--line-strong); box-shadow: var(--shadow); }
 .tag { color: var(--muted); margin: 14px 0 28px; font-style: italic; }
 
 /* Level-Liste */
