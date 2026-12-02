@@ -12,9 +12,9 @@ html = html.replace(/<script src="([^"]+)"><\/script>/g, function (_, f) {
   if (/<\/script/i.test(js)) throw new Error('</script in ' + f);
   return '<script>\n' + js + '\n</script>';
 });
-html = html.replace(/src="(assets\/[^"]+)"/g, function (_, f) {
+html = html.replace(/(src|href)="(assets\/[^"]+)"/g, function (_, attr, f) {
   var ext = path.extname(f).slice(1).replace('jpg', 'jpeg');
-  return 'src="data:image/' + ext + ';base64,' + fs.readFileSync(path.join(root, f)).toString('base64') + '"';
+  return attr + '="data:image/' + ext + ';base64,' + fs.readFileSync(path.join(root, f)).toString('base64') + '"';
 });
 var out = path.join(root, 'Logik4Me.html');
 fs.writeFileSync(out, html);
