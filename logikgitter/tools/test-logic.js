@@ -10,7 +10,11 @@ var L = globalThis.L4M;
 
 var cases = [
   ['numbers', 4], ['numbers', 5], ['numbers', 6],
-  ['symbols', 4], ['symbols', 6], ['symbols', 8],
+  ['symbols', 4, null, 'counts'], ['symbols', 6, null, 'counts'], ['symbols', 8, null, 'counts'],
+  ['symbols', 4, null, 'balanced'], ['symbols', 6, null, 'balanced'], ['symbols', 8, null, 'balanced'],
+  ['symbols', 4, null, 'signs'], ['symbols', 6, null, 'signs'], ['symbols', 8, null, 'signs'],
+  ['symbols', 4, null, 'hidden'], ['symbols', 6, null, 'hidden'], ['symbols', 8, null, 'hidden'],
+  ['symbols', 4, null, 'triangle'], ['symbols', 6, null, 'triangle'], ['symbols', 8, null, 'triangle'],
   ['stars', 5], ['stars', 6], ['stars', 7],
   ['einstein', 3, 'easy'], ['einstein', 4, 'medium'], ['einstein', 5, 'hard']
 ];
@@ -22,7 +26,7 @@ cases.forEach(function (cs) {
     var maxMs = 0, noGuess = 0, hintFall = 0, clues = 0;
     for (var s = 1; s <= RUNS; s++) {
       var t0 = Date.now();
-      var p = L.generate(cs[0], { n: cs[1], diff: d, seed: 1000 * s + cs[1] });
+      var p = L.generate(cs[0], { n: cs[1], diff: d, seed: 1000 * s + cs[1], variant: cs[3] });
       var ms = Date.now() - t0; if (ms > maxMs) maxMs = ms;
       var sols = L.findSolutions(p, 2);
       if (sols.length !== 1) { console.log('FEHLER: nicht eindeutig', cs, d, s, sols.length); fail++; continue; }
@@ -40,7 +44,7 @@ cases.forEach(function (cs) {
       }
       if (guard >= 500) { console.log('FEHLER: Hinweis-Schleife', cs, d, s); fail++; }
     }
-    console.log(cs[0].padEnd(8), cs[1], d.padEnd(6), 'ohne Raten', noGuess + '/' + RUNS,
+    console.log((cs[0] + (cs[3] ? '/' + cs[3] : '')).padEnd(18), cs[1], d.padEnd(6), 'ohne Raten', noGuess + '/' + RUNS,
       '| Vorgaben/Hinweise Ø', (clues / RUNS).toFixed(1), '| max', maxMs + ' ms', '| Notfall-Hinweise', hintFall);
   });
 });

@@ -24,14 +24,17 @@
   L.store = {
     settings: function () { return load().settings; },
     setSetting: function (k, v) { load().settings[k] = v; save(); },
-    levelTime: function (type, idx) { return load().levels[type + ':' + idx] || null; },
-    bestTime: function (type, diff) { return load().best[type + ':' + diff] || null; },
-    /* meta: {mode, type, idx}, diff, ms → {isBest, best} */
+    /* Schlüssel: Bestzeiten der Variante "Randzahlen" laufen weiter unter "symbols", die übrigen unter "symbols/<variante>". */
+    bestKey: function (type, variant) { return type === 'symbols' && variant && variant !== 'counts' ? 'symbols/' + variant : type; },
+    levelKey: function (type, variant) { return variant ? type + '/' + variant : type; },
+    levelTime: function (type, variant, idx) { return load().levels[L.store.levelKey(type, variant) + ':' + idx] || null; },
+    bestTime: function (type, variant, diff) { return load().best[L.store.bestKey(type, variant) + ':' + diff] || null; },
+    /* meta: {mode, type, variant, idx}, diff, ms → {isBest, best} */
     recordWin: function (meta, diff, ms) {
-      var d = load(), bk = meta.type + ':' + diff, prev = d.best[bk], isBest = !prev || ms < prev;
+      var d = load(), bk = L.store.bestKey(meta.type, meta.variant) + ':' + diff, prev = d.best[bk], isBest = !prev || ms < prev;
       if (isBest) d.best[bk] = ms;
       if (meta.mode === 'level') {
-        var lk = meta.type + ':' + meta.idx;
+        var lk = L.store.levelKey(meta.type, meta.variant) + ':' + meta.idx;
         if (!d.levels[lk] || ms < d.levels[lk]) d.levels[lk] = ms;
       }
       save();

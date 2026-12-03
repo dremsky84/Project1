@@ -16,6 +16,7 @@
   R.glyph = function (type, v, cx, cy, cls) {
     if (type === 'numbers') return '<text class="num ' + cls + '" x="' + cx + '" y="' + cy + '" dy=".35em">' + v + '</text>';
     if (type === 'symbols') {
+      if (v === 3) return '<polygon class="sym-t ' + cls + '" points="' + cx + ',' + (cy - 31) + ' ' + (cx + 32) + ',' + (cy + 25) + ' ' + (cx - 32) + ',' + (cy + 25) + '"/>';
       return v === 1
         ? '<circle class="sym-o ' + cls + '" cx="' + cx + '" cy="' + cy + '" r="30"/>'
         : '<rect class="sym-q ' + cls + '" x="' + (cx - 27) + '" y="' + (cy - 27) + '" width="54" height="54" rx="8"/>';
@@ -28,9 +29,20 @@
   R.label = function (type, v) {
     if (type === 'numbers') return 'Zahl ' + v;
     if (type === 'einstein') return v === 2 ? 'Häkchen' : 'Kreuz';
-    if (type === 'symbols') return v === 1 ? 'Kreis' : 'Quadrat';
+    if (type === 'symbols') return v === 1 ? 'Kreis' : (v === 2 ? 'Quadrat' : 'Dreieck');
     return v === 2 ? 'Stern' : 'Kein Stern';
   };
+
+  function clueTxt(val, x, y, cls) {
+    var unk = val === null || val === undefined;
+    return '<text class="clue ' + cls + (unk ? ' unk' : '') + '" x="' + x + '" y="' + y + '" dy=".35em">' + (unk ? '?' : val) + '</text>';
+  }
+  /* "=" (gleich) oder "×" (verschieden) als Marke auf der Kante zwischen zwei Feldern */
+  function signMark(sg, n) {
+    var a = sg.a, b = sg.b, x, y;
+    if (b === a + 1) { x = (b % n) * P; y = ((a / n) | 0) * P + 50; } else { x = (a % n) * P + 50; y = ((b / n) | 0) * P; }
+    return '<g class="sgn" transform="translate(' + x + ' ' + y + ')"><circle r="17"/><path d="' + (sg.e ? 'M-8 -5H8M-8 5H8' : 'M-6 -6L6 6M6 -6L-6 6') + '"/></g>';
+  }
 
   function chevron(a, b, n) {
     /* a < b (Werte). Spitze zeigt auf die kleinere Zahl. */
@@ -45,7 +57,8 @@
   /* v: {p, entries, sel, hint, showErrors} */
   R.draw = function (svg, v) {
     var p = v.p, n = p.n, type = p.type, out = [], i, r, c, x, y, cls, val, given, bad, glyphCls, inset, size, m0, m1;
-    if (type === 'symbols') { m0 = 70; m1 = 6; } else { m0 = 6; m1 = 6; }
+    var vr = p.variant || 'counts';
+    if (type === 'symbols') { m0 = (vr === 'balanced' || vr === 'signs') ? 6 : (vr === 'triangle' ? 108 : 70); m1 = 6; } else { m0 = 6; m1 = 6; }
     svg.setAttribute('viewBox', (-m0) + ' ' + (-m0) + ' ' + (n * P + m0 + m1) + ' ' + (n * P + m0 + m1));
     inset = type === 'numbers' ? 12 : 0; size = P - 2 * inset;
 
@@ -62,10 +75,12 @@
       out.push('</g>');
     }
     if (type === 'numbers') p.ineq.forEach(function (q) { out.push(chevron(q[0], q[1], n)); });
-    if (type === 'symbols') {
+    if (type === 'symbols' && vr !== 'balanced' && vr !== 'signs') {
+      var tri = vr === 'triangle', c1 = tri ? 'c1' : 'c0';
       for (i = 0; i < n; i++) {
-        out.push('<text class="clue" x="' + (i * P + 50) + '" y="-35" dy=".35em">' + p.colC[i] + '</text>');
-        out.push('<text class="clue" x="-35" y="' + (i * P + 50) + '" dy=".35em">' + p.rowC[i] + '</text>');
+        out.push(clueTxt(p.colC[i], i * P + 50, tri ? -72 : -35, c1));
+        out.push(clueTxt(p.rowC[i], tri ? -72 : -35, i * P + 50, c1));
+        if (tri) { out.push(clueTxt(p.colQ[i], i * P + 50, -28, 'c2')); out.push(clueTxt(p.rowQ[i], -28, i * P + 50, 'c2')); }
       }
     }
     if (type !== 'numbers') {
@@ -84,6 +99,7 @@
       }
       out.push('<rect class="frame" x="0" y="0" width="' + (n * P) + '" height="' + (n * P) + '"/>');
     }
+    if (type === 'symbols' && p.signs) p.signs.forEach(function (sg) { out.push(signMark(sg, n)); });
     if (v.sel >= 0) {
       r = (v.sel / n) | 0; c = v.sel % n;
       out.push('<rect class="sel" x="' + (c * P + inset + 3) + '" y="' + (r * P + inset + 3) + '" width="' + (size - 6) + '" height="' + (size - 6) + '" rx="' + (type === 'numbers' ? 12 : 2) + '"/>');

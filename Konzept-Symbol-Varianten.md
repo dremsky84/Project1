@@ -58,7 +58,5 @@ Alle Varianten teilen die Grundregel "nie mehr als zwei gleiche Symbole in Reihe
 - Die Einstellungen (Dunkelmodus, Töne, Timer, Fehleranzeige) gelten für alle Varianten.
 
 ## Offene Fragen
-1. Bist du mit meiner Empfehlung für das Dreieck einverstanden (Randzahlen für Kreise und Quadrate, Dreiecke folgen daraus)?
-2. Dürfen die alten 6 Symbol-Level durch die neuen 20 ersetzt werden, auch wenn dadurch die Gelöst-Markierungen der alten Level wegfallen?
-3. Passt die Aufteilung der Level in 6 leichte, 7 mittlere und 7 schwere (Vorschlag), oder soll es mehr leichte geben?
-4. Passen die Namen "Randzahlen", "Ausgeglichen", "Zeichen", "Verdeckt" und "Dreieck", oder hast du bessere?
+
+Keine mehr. Die vier Fragen wurden beantwortet: Zufallsmodus mit Varianten-Auswahl und "Überraschung", Aufteilung 6 leicht / 7 mittel / 7 schwer, alte Symbol-Level werden ersetzt, Dreieck-Variante mit Randzahlen für Kreise und Quadrate.

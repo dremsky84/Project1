@@ -19,24 +19,27 @@ function check(ok, msg) { console.log((ok ? 'OK     ' : 'FEHLER ') + msg); if (!
   async function shot(n) { if (shots) await page.screenshot({ path: path.join(shots, n + '.png') }); }
   await shot('01-menue');
 
-  /* Level-Reihe zeigt 18 Level */
+  /* Level-Reihe zeigt 6+20+6+6 Level (Symbol-Gitter: 20 der gewählten Variante) */
   await page.click('[data-go=levels]');
-  check(await page.locator('.lv').count() === 24, 'Level-Reihe zeigt 24 Level');
+  check(await page.locator('.lv').count() === 38, 'Level-Reihe zeigt 38 Level');
+  check(await page.locator('#vchips button').count() === 5, 'fünf Varianten-Schalter');
   await shot('02-levels');
 
   /* je Typ ein Level öffnen, Eingaben prüfen, per Hinweis lösen */
   var types = ['numbers', 'symbols', 'stars', 'einstein'];
-  for (var t = 0; t < types.length; t++) {
-    var ty = types[t];
+  var runs = [['numbers'], ['symbols', 'counts'], ['symbols', 'balanced'], ['symbols', 'signs'], ['symbols', 'hidden'], ['symbols', 'triangle'], ['stars'], ['einstein']];
+  for (var t = 0; t < runs.length; t++) {
+    var ty = runs[t][0], vr = runs[t][1], lbl = ty + (vr ? '/' + vr : '');
     await toMenu(); await page.click('[data-go=levels]');
+    if (vr) await page.click('#vchips button[data-var="' + vr + '"]');
     await page.click('.lv[data-t=' + ty + '][data-i="0"]');
-    check(await page.locator(ty === 'einstein' ? '#einstein .ecell' : '#board .cell').count() > 0, ty + ': Gitter wird gezeichnet');
+    check(await page.locator(ty === 'einstein' ? '#einstein .ecell' : '#board .cell').count() > 0, lbl + ': Gitter wird gezeichnet');
     await shot('10-' + ty + '-start');
 
     /* Hinweis: markiert Feld und nennt Regel */
     await page.click('#act-hint');
-    check((await page.textContent('#msg')).length > 10, ty + ': Hinweis nennt eine Regel');
-    check(await page.locator(ty === 'einstein' ? '.ecell.h' : '.cb.h').count() === 1, ty + ': Hinweis-Feld hervorgehoben');
+    check((await page.textContent('#msg')).length > 10, lbl + ': Hinweis nennt eine Regel');
+    check(await page.locator(ty === 'einstein' ? '.ecell.h' : '.cb.h').count() === 1, lbl + ': Hinweis-Feld hervorgehoben');
     await shot('11-' + ty + '-hinweis');
 
     var E = ty === 'einstein', ERR = E ? '.ecell.e' : '.cb.e';
@@ -61,11 +64,11 @@ function check(ok, msg) { console.log((ok ? 'OK     ' : 'FEHLER ') + msg); if (!
     });
     if (E) { await tapUntil(st.i, st.wrong); }
     else { await page.click('#board .cell[data-i="' + st.i + '"]'); await page.click('.pal[data-v="' + st.wrong + '"]'); }
-    check(await page.locator(ERR).count() === 1, ty + ': falsche Eingabe wird rot markiert');
+    check(await page.locator(ERR).count() === 1, lbl + ': falsche Eingabe wird rot markiert');
     await shot('12-' + ty + '-fehler');
     await page.click('#act-undo');
     if (E) { await page.click('#act-undo'); }
-    check(await page.locator(ERR).count() === 0, ty + ': Rückgängig entfernt den Fehler');
+    check(await page.locator(ERR).count() === 0, lbl + ': Rückgängig entfernt den Fehler');
 
     /* Lösen: Hinweis zweimal tippen (Regel, Wert), Wert eintragen */
     var guard = 0;
@@ -78,21 +81,22 @@ function check(ok, msg) { console.log((ok ? 'OK     ' : 'FEHLER ') + msg); if (!
       if (E) await tapUntil(h.cell, h.value); else await page.click('.pal[data-v="' + h.value + '"]');
     }
     await page.waitForSelector('#win:not([hidden])', { timeout: 3000 });
-    check(true, ty + ': Level 1 gelöst (' + guard + ' Hinweise)');
+    check(true, lbl + ': Level 1 gelöst (' + guard + ' Hinweise)');
     await shot('13-' + ty + '-geloest');
-    check((await page.textContent('#win-time')).match(/^\d\d:\d\d$/) !== null, ty + ': Zeit im Gelöst-Fenster');
+    check((await page.textContent('#win-time')).match(/^\d\d:\d\d$/) !== null, lbl + ': Zeit im Gelöst-Fenster');
     await page.click('#win-list');
   }
 
   /* Speicherstand: drei gelöste Level markiert, Bestzeiten gefüllt */
-  check(await page.locator('.lv.done').count() === 4, 'gelöste Level sind markiert');
-  check(await page.locator('.best td:not(:first-child)').filter({ hasText: /\d\d:\d\d/ }).count() >= 4, 'Bestzeiten werden angezeigt');
+  check(await page.locator('.lv.done').count() === 4, 'gelöste Level sind markiert (Zahlen, Dreieck, Sterne, Einstein)');
+  check(await page.locator('.best td:not(:first-child)').filter({ hasText: /\d\d:\d\d/ }).count() >= 8, 'Bestzeiten werden angezeigt');
   await shot('20-levels-nach-loesen');
 
   /* Zufallsrätsel für jeden Typ */
   for (var k = 0; k < types.length; k++) {
     await toMenu(); await page.click('[data-go=random]');
     await page.click('#rnd-type button[data-k="' + k + '"]');
+    if (types[k] === 'symbols') { await page.click('#rnd-var button[data-k="5"]'); check(await page.locator('#rnd-var button').count() === 6, 'Zufall: 5 Varianten + Überraschung'); }
     if (types[k] !== 'einstein') await page.click('#rnd-size button[data-k="1"]');
     await page.click('#rnd-diff button[data-k="2"]');
     await page.click('#rnd-go');

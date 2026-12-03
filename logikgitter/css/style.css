@@ -177,3 +177,27 @@ h2 { font-size: .85rem; text-transform: uppercase; letter-spacing: .12em; color:
 .crs { fill: none; stroke: var(--muted); stroke-width: 11; stroke-linecap: round; }
 .crs.auto { opacity: .35; }
 .ecell.e .chk, .ecell.e .crs { stroke: var(--err); }
+
+/* Symbol-Gitter: Dreieck, farbige Randzahlen, Zeichen zwischen Feldern */
+:root { --tri: #c9a227; }
+[data-theme="dark"] { --tri: #e0c066; }
+.sym-t { fill: var(--tri); stroke: var(--tri); stroke-width: 8; stroke-linejoin: round; pointer-events: none; }
+.sym-t.given { opacity: .75; }
+.sym-t.bad { fill: var(--err); stroke: var(--err); }
+.clue.c1 { fill: var(--accent); font-weight: 600; }
+.clue.c2 { fill: var(--sage); font-weight: 600; }
+.clue.unk { opacity: .55; }
+.sgn { pointer-events: none; }
+.sgn circle { fill: var(--paper); stroke: var(--line-strong); stroke-width: 3; }
+.sgn path { fill: none; stroke: var(--ink); stroke-width: 5; stroke-linecap: round; }
+.seg.wrap { flex-wrap: wrap; }
+.seg.wrap button { flex: 1 1 30%; }
+.lv-grid.g4 { grid-template-columns: repeat(4, 1fr); }
+.lv-grid.g4 .lv { min-height: 70px; }
+.vchips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
+.vchips button {
+  flex: 1 1 auto; min-height: 40px; padding: 4px 10px; border: 2px solid var(--line-strong); border-radius: 12px;
+  background: var(--paper); color: var(--ink); font: inherit; font-size: .9rem; cursor: pointer;
+}
+.vchips button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
+.vprog { color: var(--muted); font-size: .88rem; margin: 0 0 10px; }

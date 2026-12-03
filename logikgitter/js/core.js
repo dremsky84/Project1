@@ -37,6 +37,10 @@
   L.lowBit = function (m) { return 31 - Math.clz32(m & -m); };
   L.highBit = function (m) { return 31 - Math.clz32(m); };
 
+  /* Regelstufen und Hinweistexte dürfen je Rätsel (Variante) verschieden sein. */
+  L.maxLevel = function (p) { var t = L.types[p.type]; return t.maxLevelFor ? t.maxLevelFor(p) : t.maxLevel; };
+  L.reasons = function (p) { var t = L.types[p.type]; return t.reasonsFor ? t.reasonsFor(p) : t.reasons; };
+
   L.cellCount = function (p) { var t = L.types[p.type]; return t.cellCount ? t.cellCount(p) : p.n * p.n; };
 
   L.initDomains = function (p, fixed) {
@@ -51,7 +55,7 @@
   /* Wahr, wenn das Rätsel allein durch logisches Folgern lösbar ist (ohne Raten). */
   L.solvedByPropagation = function (p) {
     var t = L.types[p.type], dom = L.initDomains(p), i;
-    if (!t.propagate(p, dom, t.maxLevel, false)) return false;
+    if (!t.propagate(p, dom, L.maxLevel(p), false)) return false;
     for (i = 0; i < dom.length; i++) if (!L.isSingle(dom[i])) return false;
     return true;
   };
@@ -61,7 +65,7 @@
     var t = L.types[p.type], out = [], N2 = L.cellCount(p);
     function rec(dom) {
       if (out.length >= limit) return;
-      if (!t.propagate(p, dom, t.maxLevel, false)) return;
+      if (!t.propagate(p, dom, L.maxLevel(p), false)) return;
       var best = -1, bc = 99, i, c, v, d2;
       for (i = 0; i < N2; i++) {
         c = L.popcount(dom[i]);
@@ -96,13 +100,13 @@
   /* Hinweis-Leiter: sucht den einfachsten nächsten Schritt.
      1) einzelne Schlussfolgerung je Regelstufe, 2) Kette mehrerer Schlüsse, 3) Notlösung. */
   L.findHint = function (p, entries) {
-    var t = L.types[p.type], N2 = L.cellCount(p), good = [], i, level, pass, chain, dom, hc;
+    var t = L.types[p.type], N2 = L.cellCount(p), good = [], i, level, pass, chain, dom, hc, maxL = L.maxLevel(p), rs = L.reasons(p);
     for (i = 0; i < N2; i++) good.push(entries[i] && entries[i] === p.solution[i] ? entries[i] : 0);
     for (chain = 0; chain < 2; chain++) {
       for (pass = 0; pass < 2; pass++) {
         if (pass === 0 && !t.preferMask) continue;
-        for (level = 0; level <= t.maxLevel; level++) {
-          if (level === t.maxLevel && t.hintWithClues) {
+        for (level = 0; level <= maxL; level++) {
+          if (level === maxL && t.hintWithClues) {
             hc = t.hintWithClues(p, good, entries, chain === 0, pass === 0 ? t.preferMask : 0);
             if (hc) return hc;
             if (chain === 0) continue;
@@ -113,7 +117,7 @@
             if (entries[i] === 0 && !(t.skipCell && t.skipCell(p, entries, i)) && L.isSingle(dom[i]) && (pass === 1 || dom[i] === t.preferMask)) {
               return {
                 cell: i, value: L.lowBit(dom[i]), level: level,
-                reason: chain === 0 ? t.reasons[level] : 'Erst durch mehrere Schlussfolgerungen nacheinander bleibt hier nur ein Wert übrig.'
+                reason: chain === 0 ? rs[level] : 'Erst durch mehrere Schlussfolgerungen nacheinander bleibt hier nur ein Wert übrig.'
               };
             }
           }
