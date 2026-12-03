@@ -14,11 +14,13 @@ var SPEC = {
   stars:   [[5, 'easy'], [5, 'medium'], [6, 'easy'], [6, 'medium'], [7, 'medium'], [7, 'hard']],
   einstein: [[3, 'easy'], [3, 'easy'], [4, 'medium'], [4, 'medium'], [5, 'hard'], [5, 'hard']]
 };
-/* Symbol-Gitter: 20 Level je Variante (6 leicht, 7 mittel, 7 schwer; Größen 4 → 6 → 8) */
-var SYM = [].concat(
+/* Symbol-Gitter: 40 Level je Variante (zweimal 6 leicht, 7 mittel, 7 schwer; Größen 4 → 6 → 8) */
+var SYM1 = [].concat(
   [4, 4, 4, 6, 6, 6].map(function (n) { return [n, 'easy']; }),
   [6, 6, 6, 6, 8, 8, 8].map(function (n) { return [n, 'medium']; }),
   [6, 6, 8, 8, 8, 8, 8].map(function (n) { return [n, 'hard']; }));
+/* 40 Level: dieselbe Staffel zweimal (die ersten 20 bleiben unverändert, damit gelöste Level gültig bleiben) */
+var SYM = SYM1.concat(SYM1);
 var VARIANTS = ['counts', 'balanced', 'signs', 'hidden', 'triangle'];
 function build(type, sp, idx, variant, tag) {
   for (var seed = 100 + idx * 17; seed < 100 + idx * 17 + 500; seed++) {

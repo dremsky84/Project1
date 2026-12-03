@@ -19,9 +19,9 @@ function check(ok, msg) { console.log((ok ? 'OK     ' : 'FEHLER ') + msg); if (!
   async function shot(n) { if (shots) await page.screenshot({ path: path.join(shots, n + '.png') }); }
   await shot('01-menue');
 
-  /* Level-Reihe zeigt 6+20+6+6 Level (Symbol-Gitter: 20 der gewählten Variante) */
+  /* Level-Reihe zeigt 6+40+6+6 Level (Symbol-Gitter: 40 der gewählten Variante) */
   await page.click('[data-go=levels]');
-  check(await page.locator('.lv').count() === 38, 'Level-Reihe zeigt 38 Level');
+  check(await page.locator('.lv').count() === 58, 'Level-Reihe zeigt 58 Level');
   check(await page.locator('#vchips button').count() === 5, 'fünf Varianten-Schalter');
   await shot('02-levels');
 
