@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Lebenssimulation</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <main>
+    <section id="screen-setup">
+      <h1>Lebenssimulation</h1>
+      <p class="intro">Stelle die Startwerte ein. Pflanzen wachsen, Pflanzenfresser fressen sie, vermehren sich und konkurrieren um Platz und Futter.</p>
+      <div id="settings"></div>
+      <button id="btn-start" class="primary big">Starten</button>
+    </section>
+
+    <section id="screen-sim" hidden>
+      <header class="topbar">
+        <button id="btn-back">← Einstellungen</button>
+        <button id="btn-reset">Neu starten</button>
+      </header>
+
+      <canvas id="field" aria-label="Spielfeld"></canvas>
+      <p id="info">Tippe auf ein Feld, um es zu sehen.</p>
+
+      <div class="stats">
+        <span>Schritt <strong id="stat-tick">0</strong></span>
+        <span class="plant">Pflanzen <strong id="stat-plants">0</strong></span>
+        <span class="animal">Pflanzenfresser <strong id="stat-animals">0</strong></span>
+      </div>
+
+      <canvas id="chart" aria-label="Verlauf der Populationen"></canvas>
+
+      <div class="controls">
+        <button id="btn-toggle" class="primary big">Pause</button>
+        <label class="speed">
+          Tempo: <span id="speed-out">8</span> Schritte/s
+          <input type="range" id="speed" min="1" max="30" step="1" value="8">
+        </label>
+      </div>
+    </section>
+  </main>
+
+  <script src="js/model.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
