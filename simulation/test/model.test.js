@@ -1,7 +1,7 @@
 // Ausführen: node --test simulation/test/model.test.js
 const test = require('node:test');
 const assert = require('node:assert');
-const M = require('../js/model.js');
+const M = require('../../docs/js/model.js');
 
 const DEFAULTS = {
   size: 40, plants: 200, animals: 30, breedRate: 0.4,

@@ -29,7 +29,7 @@ Eine minimalistische Simulation, in der Pflanzen und Pflanzenfresser auf einem S
 
 ## Build und Auslieferung
 - **Umgebung:** Im Container lässt sich die Web-Version vollständig bauen und mit Headless-Chromium testen. Eine APK oder Godot-Build ist hier nicht Teil des Plans.
-- **Ablage:** Dateien im Ordner `simulation/` im Repository, Commit auf dem Entwicklungs-Branch.
+- **Ablage:** Spiel-Dateien im Ordner `docs/` (dort liest GitHub Pages sie), Konzept und Tests unter `simulation/`.
 - **Ausprobieren auf dem Handy:** Dafür müsste GitHub Pages im Repository aktiviert werden. Das kann ich nicht selbst einstellen, du müsstest es in den Repo-Einstellungen tun (Vorschlag, optional).
 - **Nicht von mir geprüft:** Das Verhalten auf deinem echten Handy. Das prüfst du nach dem ersten Stand.
 
