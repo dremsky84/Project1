@@ -1,0 +1,778 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Pelle Strandgut – Inselsaver</title>
+<meta name="claude:search" content="Ein Pixelart-Bildschirmschoner: Ein bärtiger Schiffbrüchiger lebt auf einer winzigen Palmeninsel und erlebt zufällige Szenen wie Angeln, Möwe, Schiff am Horizont und Floßbau. Tageszeit, Wetter und Sound laufen automatisch. Retro-Look der 90er, läuft einfach vor sich hin, ähnlich einer Insel-Idylle zum Zuschauen.">
+<style>
+  html,body{margin:0;height:100%;background:#000;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none}
+  canvas{position:absolute;inset:0;margin:auto;image-rendering:pixelated;image-rendering:crisp-edges;background:#000}
+  #start{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    background:rgba(0,0,20,.55);color:#fff;font:bold 20px/1.5 monospace;text-align:center;cursor:pointer;z-index:5;text-shadow:2px 2px #000}
+  #start small{font-weight:normal;font-size:13px;opacity:.85;margin-top:10px}
+  #ctl{position:absolute;top:8px;right:8px;display:flex;gap:6px;z-index:4;transition:opacity .6s;opacity:0}
+  #ctl.on{opacity:1}
+  #ctl button{font:14px monospace;background:rgba(0,0,0,.55);color:#fff;border:1px solid #fff6;border-radius:4px;padding:6px 9px}
+  body.idle{cursor:none}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="start">PELLE STRANDGUT<small>Tippen zum Starten (Ton &amp; Vollbild)<br>Querformat empfohlen</small></div>
+<div id="ctl"><button id="bSnd">Ton</button><button id="bFull">Vollbild</button></div>
+
+<script>
+'use strict';
+/* ============================================================
+   Pelle Strandgut – ein eigener Insel-Bildschirmschoner (eigene Pixelgrafik, eigene Figur)
+   Tasten: M Ton · F Vollbild · D Debug · 1-0 Szenen · T +1h · W Wetter
+   ============================================================ */
+const W = 320, H = 200, HOR = 112;
+const cv = document.getElementById('c'), ctx = cv.getContext('2d');
+cv.width = W; cv.height = H;
+const wc = document.createElement('canvas'); wc.width = W; wc.height = H;
+const wctx = wc.getContext('2d');
+let g = ctx;                                   // aktueller Zeichenkontext
+
+function fit() {
+  const s = Math.min(innerWidth / W, innerHeight / H);
+  const sc = s >= 1 ? Math.floor(s) : s;
+  cv.style.width = W * sc + 'px'; cv.style.height = H * sc + 'px';
+}
+addEventListener('resize', fit); fit();
+
+/* ---------- Helfer ---------- */
+const R = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), w, h); };
+const rnd = (a, b) => a + Math.random() * (b - a);
+const lerp = (a, b, t) => a + (b - a) * t;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const mix = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
+const rgb = (c, q = 1) => `rgb(${Math.round(c[0] / q) * q | 0},${Math.round(c[1] / q) * q | 0},${Math.round(c[2] / q) * q | 0})`;
+function disc(cx, cy, r, c) { for (let dy = -r; dy <= r; dy++) { const w = Math.floor(Math.sqrt(r * r - dy * dy + .5)); R(cx - w, cy + dy, 2 * w + 1, 1, c); } }
+function ellipse(cx, cy, rx, ry, c) { for (let dy = -ry; dy <= ry; dy++) { const w = Math.floor(rx * Math.sqrt(1 - (dy / ry) ** 2)); R(cx - w, cy + dy, 2 * w + 1, 1, c); } }
+function line(x0, y0, x1, y1, c) {
+  x0 = Math.round(x0); y0 = Math.round(y0); x1 = Math.round(x1); y1 = Math.round(y1);
+  const dx = Math.abs(x1 - x0), dy = -Math.abs(y1 - y0), sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1;
+  let e = dx + dy;
+  for (let n = 0; n < 400; n++) {
+    R(x0, y0, 1, 1, c);
+    if (x0 === x1 && y0 === y1) break;
+    const e2 = 2 * e;
+    if (e2 >= dy) { e += dy; x0 += sx; }
+    if (e2 <= dx) { e += dx; y0 += sy; }
+  }
+}
+function pickW(w) {
+  let sum = 0; for (const k in w) sum += w[k];
+  let r = Math.random() * sum;
+  for (const k in w) { r -= w[k]; if (r <= 0) return k; }
+  return Object.keys(w)[0];
+}
+
+/* ---------- Zeit, Licht, Himmel ---------- */
+let clock = 0, timeShift = 0;
+function hourNow() {
+  const d = new Date();
+  return (((d.getHours() + d.getMinutes() / 60 + d.getSeconds() / 3600 + timeShift) % 24) + 24) % 24;
+}
+const K = [
+  { h: 0,   top: [6, 8, 30],     hor: [18, 22, 55],    l: 0 },
+  { h: 5,   top: [12, 16, 48],   hor: [46, 40, 84],    l: .05 },
+  { h: 6.5, top: [92, 118, 190], hor: [250, 176, 120], l: .75 },
+  { h: 8.5, top: [64, 146, 230], hor: [160, 212, 246], l: 1 },
+  { h: 17,  top: [64, 146, 230], hor: [160, 212, 246], l: 1 },
+  { h: 19,  top: [84, 100, 176], hor: [250, 150, 92],  l: .8 },
+  { h: 20.5,top: [20, 22, 62],   hor: [72, 46, 84],    l: .15 },
+  { h: 24,  top: [6, 8, 30],     hor: [18, 22, 55],    l: 0 }
+];
+function skyAt(h) {
+  let i = 0; while (i < K.length - 2 && h >= K[i + 1].h) i++;
+  const a = K[i], b = K[i + 1], t = clamp((h - a.h) / (b.h - a.h), 0, 1);
+  return { top: mix(a.top, b.top, t), hor: mix(a.hor, b.hor, t), l: lerp(a.l, b.l, t) };
+}
+
+/* ---------- Wetter ---------- */
+const WX_T = { clear: [.12, 0, 0], cloudy: [.7, 0, 0], rain: [.95, .85, 0], storm: [1, 1, 1] };
+const wx = { type: 'clear', cloud: .12, rain: 0, storm: 0, next: 120, flash: 0, lastFlash: -99, thunderAt: -1 };
+function setWeather(t) { wx.type = t; wx.next = clock + rnd(150, 330); }
+function nextWeather() {
+  const w = { clear: 45, cloudy: 30, rain: 15, storm: 6 }; w[wx.type] = 0;
+  if (wx.type === 'clear') w.rain = 3;
+  setWeather(pickW(w));
+}
+const clouds = Array.from({ length: 8 }, (_, i) => ({ x: rnd(0, W), y: 10 + i * 8 + rnd(-2, 2), s: rnd(.8, 1.5), sp: rnd(2, 5) }));
+const drops = Array.from({ length: 110 }, () => ({ x: rnd(0, W + 40), y: rnd(0, H), v: rnd(120, 170) }));
+const stars = Array.from({ length: 70 }, () => ({ x: rnd(0, W), y: rnd(0, HOR - 12), p: rnd(0, 6) }));
+function updateWeather(dt) {
+  if (clock > wx.next) nextWeather();
+  const T = WX_T[wx.type], k = Math.min(1, dt * .25);
+  wx.cloud = lerp(wx.cloud, T[0], k); wx.rain = lerp(wx.rain, T[1], k); wx.storm = lerp(wx.storm, T[2], k);
+  for (const c of clouds) { c.x += c.sp * dt * (1 + wx.storm); if (c.x > W + 40) c.x = -50; }
+  for (const d of drops) { d.y += d.v * dt; d.x -= d.v * dt * .25; if (d.y > H) { d.y = -4; d.x = rnd(0, W + 40); } }
+  wx.flash = Math.max(0, wx.flash - dt * 2.5);
+  if (wx.storm > .6 && Math.random() < dt * .18) { wx.flash = 1; wx.lastFlash = clock; wx.thunderAt = clock + rnd(.4, 2); wx.boltX = rnd(40, 280); }
+  if (wx.thunderAt > 0 && clock > wx.thunderAt) { wx.thunderAt = -1; sfx.thunder(); }
+}
+
+/* ---------- Zustand ---------- */
+const todayKey = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+let SAVE = { stage: 0, day: '', gained: 0, voyages: 0, first: todayKey() };
+try { Object.assign(SAVE, JSON.parse(localStorage.getItem('pelle-strandgut-v1') || '{}')); } catch (e) {}
+function save() { try { localStorage.setItem('pelle-strandgut-v1', JSON.stringify(SAVE)); } catch (e) {} }
+if (SAVE.day !== todayKey()) { SAVE.day = todayKey(); SAVE.gained = 0; save(); }
+const dayNumber = () => Math.floor((new Date(todayKey() + 'T00:00:00') - new Date(SAVE.first + 'T00:00:00')) / 864e5) + 1;
+
+const J = { x: 150, y: 151, d: 1, pose: 'stand', hold: null, holdUp: false, jump: 0, stars: false, zzz: false, splat: 0 };
+let S = {};                       // Szenen-Props
+let cocoRegrow = 0;
+const WALK = 24;
+
+/* ---------- Audio ---------- */
+let AC = null, master = null, noiseBuf = null, rainG = null, muted = false;
+function initAudio() {
+  if (AC) return;
+  try {
+    AC = new (window.AudioContext || window.webkitAudioContext)();
+    master = AC.createGain(); master.gain.value = muted ? 0 : .7; master.connect(AC.destination);
+    const len = AC.sampleRate * 2; noiseBuf = AC.createBuffer(1, len, AC.sampleRate);
+    const d = noiseBuf.getChannelData(0); for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+    const n = AC.createBufferSource(); n.buffer = noiseBuf; n.loop = true;
+    const lp = AC.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 420;
+    const gn = AC.createGain(); gn.gain.value = .12;
+    const lfo = AC.createOscillator(); lfo.frequency.value = .11;
+    const lg = AC.createGain(); lg.gain.value = .08; lfo.connect(lg); lg.connect(gn.gain);
+    n.connect(lp); lp.connect(gn); gn.connect(master); n.start(); lfo.start();
+    const r = AC.createBufferSource(); r.buffer = noiseBuf; r.loop = true;
+    const hp = AC.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 1800;
+    rainG = AC.createGain(); rainG.gain.value = 0; r.connect(hp); hp.connect(rainG); rainG.connect(master); r.start();
+  } catch (e) { AC = null; }
+}
+function noise(dur, f, vol, type = 'lowpass') {
+  if (!AC) return;
+  const s = AC.createBufferSource(); s.buffer = noiseBuf;
+  const fl = AC.createBiquadFilter(); fl.type = type; fl.frequency.value = f;
+  const gn = AC.createGain(), t = AC.currentTime;
+  gn.gain.setValueAtTime(vol, t); gn.gain.exponentialRampToValueAtTime(.001, t + dur);
+  s.connect(fl); fl.connect(gn); gn.connect(master); s.start(t, Math.random()); s.stop(t + dur + .05);
+}
+function tone(f0, f1, dur, type = 'square', vol = .15) {
+  if (!AC) return;
+  const o = AC.createOscillator(), gn = AC.createGain(), t = AC.currentTime;
+  o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
+  gn.gain.setValueAtTime(vol, t); gn.gain.exponentialRampToValueAtTime(.001, t + dur);
+  o.connect(gn); gn.connect(master); o.start(t); o.stop(t + dur + .05);
+}
+const sfx = {
+  hammer() { noise(.07, 2200, .5, 'bandpass'); tone(220, 90, .09, 'square', .12); },
+  bonk() { tone(300, 80, .25, 'triangle', .35); noise(.1, 900, .3); },
+  gull() { tone(900, 1500, .25, 'sawtooth', .07); setTimeout(() => tone(1500, 800, .3, 'sawtooth', .07), 260); },
+  plop() { tone(500, 180, .14, 'sine', .25); },
+  splash() { noise(.35, 1400, .4); },
+  horn() { tone(110, 105, 1.3, 'sawtooth', .12); },
+  thunder() { noise(2.2, 160, .9); },
+  tada() { [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => tone(f, f, .25, 'square', .1), i * 130)); },
+  sting() { tone(180, 160, .5, 'sawtooth', .12); tone(190, 170, .5, 'sawtooth', .1); },
+  pop() { tone(700, 1100, .08, 'square', .1); },
+  crash() { noise(.6, 700, .6); tone(120, 40, .5, 'sawtooth', .2); }
+};
+function setMuted(m) { muted = m; if (master) master.gain.value = m ? 0 : .7; document.getElementById('bSnd').textContent = m ? 'Ton aus' : 'Ton'; }
+
+/* ---------- Async-Animationen ---------- */
+const CANCEL = { cancel: true };
+let anims = [];
+const anim = (sec, fn) => new Promise((res, rej) => anims.push({ t0: clock, d: Math.max(sec, .0001), fn, res, rej }));
+const sleep = s => anim(s);
+const bg = p => (p.catch(() => {}), p);
+function stepAnims() {
+  const list = anims; anims = [];
+  for (const a of list) {
+    const k = Math.min(1, (clock - a.t0) / a.d);
+    if (a.fn) a.fn(k);
+    if (k >= 1) a.res(); else anims.push(a);
+  }
+}
+function cancelAll() { const l = anims; anims = []; l.forEach(a => a.rej(CANCEL)); }
+function walkTo(x, face) {
+  const dx = x - J.x, x0 = J.x;
+  if (Math.abs(dx) < 1) { if (face) J.d = face; return Promise.resolve(); }
+  J.pose = 'walk'; J.d = face || Math.sign(dx);
+  return anim(Math.abs(dx) / WALK, k => { J.x = x0 + dx * k; if (k >= 1) J.pose = 'stand'; });
+}
+function resetWorld() {
+  S = {};
+  J.pose = 'stand'; J.hold = null; J.holdUp = false; J.jump = 0; J.stars = false; J.zzz = false;
+  if (J.x < 102 || J.x > 214) { J.x = 160; }
+  J.y = 151;
+}
+
+/* ---------- Szenen ---------- */
+async function sc_idle() {
+  await walkTo(rnd(120, 205));
+  const r = Math.random();
+  if (r < .4) { J.pose = 'sit'; await sleep(rnd(5, 9)); }
+  else if (r < .7) { J.pose = 'look'; await sleep(rnd(3, 5)); J.d *= -1; await sleep(3); }
+  else { J.pose = 'scratch'; await sleep(3); J.pose = 'stand'; await sleep(2); }
+  J.pose = 'stand';
+}
+
+async function sc_fish() {
+  await walkTo(108, -1); J.d = -1; await sleep(.6);
+  J.pose = 'fish'; S.rod = true;
+  const tx = J.x - 19, ty = J.y - 23, bx = J.x - rnd(26, 34), by = 158;
+  S.bob = { x: tx, y: ty, dip: 0 };
+  await anim(.8, k => { S.bob.x = lerp(tx, bx, k); S.bob.y = lerp(ty, by, k) - Math.sin(k * Math.PI) * 18; });
+  sfx.splash(); S.bob.y = by;
+  await sleep(rnd(4, 8));
+  S.bob.dip = 1; sfx.plop(); await sleep(.7); S.bob.dip = 0; await sleep(.3); S.bob.dip = 1;
+  const r = Math.random();
+  if (r < .75) {
+    const kind = r < .5 ? 'fish' : 'boot';
+    S.fish = { x: bx, y: by, kind }; S.bob = null; S.rod = false;
+    const hx = J.x - 5, hy = J.y - 12, fx = S.fish.x, fy = S.fish.y;
+    sfx.splash();
+    await anim(1, k => { S.fish.x = lerp(fx, hx, k); S.fish.y = lerp(fy, hy, k) - Math.sin(k * Math.PI) * 32; });
+    S.fish = null; J.hold = kind; J.pose = 'stand';
+    sfx.pop(); await sleep(2.8);
+    if (kind === 'boot') { J.pose = 'scratch'; await sleep(1.5); }
+    J.hold = null;
+  } else {
+    S.shark = { x: bx - 40, y: by + 3 };
+    await anim(1.4, k => { S.shark.x = lerp(bx - 40, bx, k); });
+    sfx.sting(); S.bob = null; S.rod = false;
+    S.rodFly = { x: J.x - 8, y: J.y - 14, a: 0 };
+    const sx = S.shark.x;
+    bg(anim(1.5, k => { S.shark.x = lerp(sx, sx - 40, k); }));
+    await anim(1.2, k => { S.rodFly.x = lerp(J.x - 8, bx - 6, k); S.rodFly.y = lerp(J.y - 14, by, k) - Math.sin(k * Math.PI) * 14; S.rodFly.a = k * 9; });
+    sfx.splash(); S.rodFly = null; J.pose = 'wave'; await sleep(2.2);
+  }
+  J.pose = 'stand'; await sleep(.5);
+}
+
+const flyGull = (x1, y1, sec) => { const x0 = S.gull.x, y0 = S.gull.y; S.gull.fly = true; return anim(sec, k => { S.gull.dir = Math.sign(x1 - x0) || 1; S.gull.x = lerp(x0, x1, k); S.gull.y = lerp(y0, y1, k) - Math.sin(k * Math.PI) * 6; }); };
+async function sc_gull() {
+  await walkTo(rnd(125, 160), 1); J.pose = 'sit'; await sleep(1.5);
+  const tx = J.x + 36, gy = J.y;
+  S.gull = { x: -20, y: 40, dir: 1, fly: true };
+  sfx.gull();
+  const x0 = S.gull.x;
+  await anim(4, k => { S.gull.x = lerp(x0, tx, k); S.gull.y = lerp(40, gy, k * k); });
+  S.gull.fly = false; J.pose = 'stand'; await sleep(1.4);
+  await walkTo(tx - 16, 1); J.pose = 'wave'; sfx.gull();
+  S.gull.hop = true; await sleep(.7); S.gull.hop = false;
+  await sleep(1);
+  await flyGull(W + 30, 22, 3); J.pose = 'stand'; sfx.gull();
+  S.gull.x = W + 20; S.gull.y = 30; S.gull.dir = -1;
+  await sleep(1.2);
+  await flyGull(J.x + 40, 52, 2.4);
+  await flyGull(J.x + 4, 50, 1.2);
+  S.drop = { x: J.x + 1, y: 52 };
+  await anim(.75, k => { S.drop.y = lerp(52, J.y - 18, k); });
+  S.drop = null; J.splat = clock + 8; sfx.pop();
+  const gl = bg(flyGull(-30, 15, 4));
+  J.pose = 'wave'; await sleep(2.5); J.pose = 'scratch'; await sleep(2);
+  await gl; J.pose = 'stand';
+}
+
+async function sc_ship() {
+  S.ship = { x: -45 };
+  const run = bg(anim(38, k => { S.ship.x = lerp(-45, 370, k); }));
+  await walkTo(150, 1); J.pose = 'sit'; await sleep(3);
+  J.pose = 'look'; await sleep(2);
+  J.pose = 'wave';
+  bg(anim(6, k => { J.jump = Math.abs(Math.sin(k * 26)) * 5; }));
+  await sleep(4); sfx.horn(); await sleep(2.5); J.jump = 0;
+  await walkTo(205, 1); J.pose = 'wave';
+  await anim(5, k => { J.jump = Math.abs(Math.sin(k * 24)) * 4; }); J.jump = 0;
+  J.pose = 'sit'; await sleep(2.5); J.pose = 'scratch'; await sleep(2);
+  await run; S.ship = null; J.pose = 'stand';
+}
+
+async function sc_coco() {
+  await walkTo(153, -1); J.d = -1; J.pose = 'sit'; await sleep(2.8);
+  S.coco = { x: 153, y: 112 }; cocoRegrow = clock + 90;
+  await anim(1.1, k => { S.coco.y = lerp(112, J.y - 15, k * k); });
+  sfx.bonk(); J.stars = true; J.pose = 'sit';
+  const cx0 = S.coco.x;
+  await anim(.7, k => { S.coco.x = lerp(cx0, 171, k); S.coco.y = lerp(J.y - 15, J.y - 3, k) - Math.sin(k * Math.PI) * 12; });
+  await sleep(1.6); J.stars = false; J.pose = 'stand'; await sleep(.4);
+  await walkTo(166, 1); S.coco = null; J.hold = 'coco'; sfx.pop(); await sleep(1);
+  J.holdUp = true; await sleep(3); J.holdUp = false; await sleep(.8);
+  J.hold = null; J.pose = 'wave'; await sleep(1.2); J.pose = 'stand';
+}
+
+async function sc_castle() {
+  await walkTo(190, -1); J.d = -1; J.pose = 'kneel';
+  S.castle = { x: 181, h: 0 };
+  await anim(8, k => { S.castle.h = Math.floor(k * 11); });
+  J.pose = 'stand'; await sleep(.5); J.pose = 'wave'; sfx.tada(); await sleep(1.8);
+  J.pose = 'stand'; await sleep(1);
+  await walkTo(160, 1);
+  S.castle.h = 0; sfx.crash(); S.puff = { x: 181, t0: clock };
+  J.pose = 'sit'; await sleep(1.2); J.pose = 'scratch'; await sleep(2.2); J.pose = 'stand';
+}
+
+async function sc_shark() {
+  await walkTo(108, -1); J.d = -1; J.pose = 'look'; await sleep(1.5);
+  S.shark = { x: 20, y: 160 };
+  bg(anim(14, k => { S.shark.x = lerp(20, 345, k); S.shark.y = 160 + Math.sin(k * 6) * 3 + k * 22; }));
+  await sleep(4.5); sfx.sting();
+  J.pose = 'scared'; await sleep(1);
+  await walkTo(140, -1); J.pose = 'look'; await sleep(3);
+  J.d = 1; await sleep(3.5); J.pose = 'scratch'; await sleep(2.5); J.pose = 'stand';
+  S.shark = null;
+}
+
+const holdFor = () => (SAVE.stage === 5 || SAVE.stage === 6) ? 'cloth' : 'log';
+async function sc_raft() {
+  await walkTo(122, 1); await sleep(.4);
+  J.hold = holdFor(); sfx.pop(); await sleep(.8);
+  await walkTo(177, 1);
+  J.hold = null; SAVE.stage = Math.min(8, SAVE.stage + 1); SAVE.gained++; save();
+  J.pose = 'hammer'; await sleep(5);
+  J.pose = 'stand'; await sleep(.8);
+  J.pose = 'look'; await sleep(1.5); J.pose = 'stand'; await sleep(.5);
+}
+
+async function sc_launch() {
+  await walkTo(176, 1); await sleep(.8);
+  J.pose = 'wave'; sfx.tada(); await sleep(2.2); J.pose = 'stand'; await sleep(.6);
+  S.raft = { x: 184, y: 147, tilt: 0, vis: true };
+  J.pose = 'walk';
+  await anim(5.5, k => { S.raft.x = 184 + k * 50; J.x = 170 + k * 50; J.d = 1; });
+  J.pose = 'stand'; sfx.splash();
+  await anim(.9, k => { J.x = lerp(220, S.raft.x + 14, k); J.y = lerp(151, S.raft.y + 3, k) - Math.sin(k * Math.PI) * 10; });
+  J.pose = 'wave'; J.y = S.raft.y + 3;
+  const rx0 = S.raft.x;
+  await anim(14, k => {
+    S.raft.x = lerp(rx0, 292, k); S.raft.y = 147 + k * 12 + Math.sin(clock * 2) * 1.2;
+    J.x = S.raft.x + 14; J.y = S.raft.y + 3;
+    if (k > .4 && k < .9) J.pose = 'stand'; else J.pose = 'wave';
+  });
+  // Monsterwelle
+  S.wave = { x: 308, h: 0 };
+  sfx.thunder();
+  await anim(2.6, k => { S.wave.h = Math.sin(Math.min(1, k * 1.15) * Math.PI * .9) * 28; S.wave.x = lerp(318, 270, k); });
+  sfx.crash(); S.raft.vis = false; J.pose = 'scared';
+  const px = S.raft.x, py = S.raft.y;
+  S.debris = Array.from({ length: 9 }, (_, i) => ({ x: px + i * 3.5, y: py + 4, vx: rnd(-40, 40), vy: rnd(-90, -40), w: rnd(8, 14), h: 3, floor: 156 + rnd(0, 14) }));
+  await anim(1, k => { J.y = lerp(py + 3, 160, k) - Math.sin(k * Math.PI) * 14; J.x = lerp(px + 14, px + 22, k); });
+  await anim(1.2, k => { S.wave.h = lerp(28, 0, k); });
+  S.wave = null; sfx.splash();
+  J.pose = 'swim'; const sx = J.x;
+  await anim(11, k => { J.x = lerp(sx, 218, k); J.y = lerp(162, 152, k) + Math.sin(clock * 3); });
+  J.pose = 'stand'; J.y = 151; J.x = 214;
+  await walkTo(196, -1);
+  J.pose = 'sleep'; await sleep(4.5);
+  J.pose = 'sit'; await sleep(2); J.pose = 'scratch'; await sleep(2.5);
+  SAVE.stage = 0; SAVE.voyages++; save(); J.pose = 'stand';
+}
+
+async function sc_fire() {
+  await walkTo(150, 1); J.pose = 'kneel'; await sleep(1.5);
+  S.fire = 0; await anim(3, k => { S.fire = k; }); S.fire = 1;
+  J.pose = 'sit'; await sleep(rnd(7, 11));
+  J.pose = 'look'; await sleep(3); J.pose = 'sit'; await sleep(3);
+  J.pose = 'sleep'; await sleep(rnd(14, 22));
+  J.pose = 'sit'; await sleep(1.5);
+  await anim(2.5, k => { S.fire = 1 - k; }); S.fire = null; J.pose = 'stand';
+}
+
+async function sc_shelter() {
+  await walkTo(150, 1); S.leaf = true; J.pose = 'stand'; await sleep(rnd(3, 5));
+  for (let i = 0; i < 3; i++) {
+    await sleep(rnd(2, 4));
+    if (clock - wx.lastFlash < 3) { J.pose = 'scared'; bg(anim(.8, k => { J.jump = Math.sin(k * Math.PI) * 5; })); await sleep(1.1); J.pose = 'stand'; }
+  }
+  S.leaf = false; J.pose = 'stand';
+}
+
+const SCENES = { idle: sc_idle, fish: sc_fish, gull: sc_gull, ship: sc_ship, coco: sc_coco, castle: sc_castle, shark: sc_shark, raft: sc_raft, launch: sc_launch, fire: sc_fire, shelter: sc_shelter };
+const DEBUGKEYS = ['fish', 'gull', 'ship', 'coco', 'castle', 'shark', 'raft', 'launch', 'fire', 'shelter'];
+let forced = null, lastScene = '', curScene = '';
+function pickScene() {
+  if (forced) { const f = forced; forced = null; return f; }
+  const l = skyAt(hourNow()).l, wet = wx.rain > .3, night = l < .45;
+  const w = {};
+  if (wet) { w.shelter = 5; w.idle = 2; }
+  else if (night) { w.fire = 5; w.idle = 1; w.coco = .6; }
+  else {
+    Object.assign(w, { fish: 3, gull: 2, coco: 2, castle: 1.5, shark: 1, ship: 1.2, idle: .8 });
+    if (SAVE.stage < 8 && SAVE.gained < 3) w.raft = 4;
+    if (SAVE.stage >= 8 && wx.storm < .1) w.launch = 25;
+  }
+  if (w[lastScene] !== undefined && Object.keys(w).length > 1) delete w[lastScene];
+  return pickW(w);
+}
+async function director() {
+  for (;;) {
+    try {
+      const name = pickScene(); curScene = name; lastScene = name;
+      await SCENES[name]();
+      await sleep(rnd(1, 3));
+    } catch (e) {
+      if (e !== CANCEL) { console.error(e); await new Promise(r => setTimeout(r, 500)); }
+    }
+    resetWorld();
+  }
+}
+function force(name) {
+  if (name === 'launch' && SAVE.stage < 8) SAVE.stage = 8;
+  forced = name; cancelAll();
+}
+
+/* ---------- Zeichnen: Himmel ---------- */
+function drawSky(h, sk) {
+  g = ctx;
+  const grey = clamp(wx.cloud * .5 + wx.storm * .25, 0, .8);
+  const lum = c => (c[0] + c[1] + c[2]) / 3 * .85;
+  for (let y = 0; y < HOR; y += 4) {
+    const t = Math.pow(y / HOR, 1.5);
+    let c = mix(sk.top, sk.hor, t);
+    const l = lum(c); c = mix(c, [l, l, l * 1.05], grey);
+    R(0, y, W, 4, rgb(c, 12));
+  }
+  const clearish = 1 - wx.cloud * .75;
+  const nightA = clamp((.75 - sk.l) / .45, 0, 1) * clearish;
+  if (nightA > 0) for (const s of stars) {
+    const tw = Math.sin(clock * 2 + s.p) > .6 ? .5 : 1;
+    g.globalAlpha = nightA * tw; R(s.x, s.y, 1, 1, '#fff'); g.globalAlpha = 1;
+  }
+  if (h > 5.5 && h < 20.5) {
+    const t = (h - 5.5) / 15, x = lerp(20, 300, t), y = HOR - 4 - Math.sin(Math.PI * t) * 88;
+    const low = 1 - Math.sin(Math.PI * t);
+    g.globalAlpha = 1 - wx.cloud * .55;
+    disc(x, y, 9, rgb(mix([255, 245, 170], [255, 150, 70], low * low), 8));
+    disc(x, y, 6, rgb(mix([255, 255, 220], [255, 200, 110], low * low), 8));
+    g.globalAlpha = 1;
+  }
+  if (h >= 19 || h < 6.5) {
+    const m = h >= 19 ? h - 19 : h + 5, t = clamp(m / 11.5, 0, 1);
+    const x = lerp(25, 295, t), y = HOR - 6 - Math.sin(Math.PI * t) * 80;
+    g.globalAlpha = 1 - wx.cloud * .6;
+    disc(x, y, 7, '#e9e8d2'); disc(x + 3, y - 2, 6, rgb(mix(sk.top, sk.hor, y / HOR), 12));
+    g.globalAlpha = 1;
+  }
+  const lite = .35 + .65 * sk.l;
+  const dark = clamp(wx.rain * .5 + wx.storm * .3, 0, .8);
+  const col = mix(mix([252, 252, 255], [118, 122, 136], dark), [40, 46, 70], 1 - lite);
+  const under = mix(col, [60, 70, 100], .35);
+  const n = Math.ceil(wx.cloud * clouds.length);
+  for (let i = 0; i < n; i++) {
+    const c = clouds[i], s = c.s, x = Math.round(c.x), y = Math.round(c.y);
+    R(x + 6 * s, y, 14 * s, 3, rgb(col, 6)); R(x, y + 3, 28 * s, 4, rgb(col, 6)); R(x + 3, y + 7, 22 * s, 2, rgb(under, 6));
+  }
+}
+
+/* ---------- Zeichnen: Welt ---------- */
+function drawSea(sk) {
+  const deep = [28, 94, 162], near = [34, 118, 170];
+  for (let y = HOR; y < H; y += 2) {
+    const t = (y - HOR) / (H - HOR);
+    const c = mix(mix(sk.hor, deep, clamp(t * 4, 0, 1)), near, t * .7);
+    R(0, y, W, 2, rgb(c, 4));
+  }
+  for (let i = 0; i < 26; i++) {
+    const y = HOR + 4 + i * 3.4, sp = 3 + i * .45, len = 5 + Math.floor(i / 3);
+    const lit = rgb(mix([150, 205, 235], [255, 255, 255], i / 26), 8);
+    for (let k = 0; k < 4; k++) {
+      const x = ((i * 53 + k * 83 + clock * sp) % (W + 30)) - 15;
+      R(x, y + Math.sin(clock + i + k) * .8, len, 1, lit);
+    }
+  }
+}
+function drawIsland() {
+  const sw = Math.sin(clock * 1.4);
+  ellipse(160, 153, 74, 15, 'rgba(120,205,205,.45)');
+  ellipse(160, 153, 68 + sw * 1.5, 13, 'rgba(235,250,250,.55)');
+  ellipse(160, 152, 64, 12, '#d9be7a');
+  ellipse(160, 152, 62, 11, '#ecd69a');
+  ellipse(160, 154, 56, 8, '#e0c685');
+  for (const [x, y] of [[118, 148], [140, 156], [175, 146], [200, 157], [150, 150], [128, 157], [186, 153]]) R(x, y, 2, 1, '#c8aa66');
+  R(209, 150, 4, 3, '#8d8a80'); R(210, 149, 2, 1, '#8d8a80'); R(213, 152, 2, 1, '#6e6b62');
+}
+function drawRaft(x, y, stage, tilt) {
+  x = Math.round(x); y = Math.round(y);
+  const rows = Math.min(stage, 4);
+  for (let i = 0; i < rows; i++) {
+    const yy = y + i * 3;
+    R(x, yy, 32, 3, '#9a6a35'); R(x, yy, 32, 1, '#b98448'); R(x, yy + 2, 32, 1, '#704a22');
+    R(x - 1, yy, 1, 3, '#d8b078'); R(x + 32, yy, 1, 3, '#d8b078');
+  }
+  if (stage >= 5) { R(x + 5, y - 1, 2, rows * 3 + 2, '#5a3a18'); R(x + 25, y - 1, 2, rows * 3 + 2, '#5a3a18'); R(x + 5, y + 3, 2, 1, '#d9c9a0'); R(x + 25, y + 3, 2, 1, '#d9c9a0'); }
+  if (stage >= 6) R(x + 15, y - 24, 2, 26, '#6b4420');
+  if (stage >= 7) {
+    const b = Math.sin(clock * 2) * 1.2;
+    R(x + 17, y - 22, 12 + b, 14, '#f1ead6'); R(x + 17, y - 22, 12 + b, 1, '#d4cba8');
+    R(x + 20, y - 17, 3, 3, '#b8584a'); R(x + 24 + b, y - 12, 2, 2, '#7a9a64');
+    R(x + 17, y - 9, 12 + b, 1, '#cfc59d');
+  }
+  if (stage >= 8) { R(x + 15, y - 28, 8 + Math.sin(clock * 5), 4, '#c8302a'); R(x + 3, y - 4, 6, 4, '#a37a45'); R(x + 3, y - 4, 6, 1, '#c29a62'); }
+}
+function drawPalm(front) {
+  const tx = 156 + Math.sin(clock * .9) * .6, ty = 104, sway = Math.sin(clock * .9) * 1.4;
+  if (!front) {
+    for (let i = 0; i <= 15; i++) {
+      const t = i / 15, x = 135 + 21 * Math.pow(t, 1.6) + (t > .6 ? sway * (t - .6) : 0), y = 149 - 45 * t;
+      R(x - 2 + (t > .5 ? 1 : 0), y, t > .5 ? 3 : 4, 4, i % 2 ? '#8a5a2b' : '#6f4720');
+    }
+    R(133, 147, 8, 2, '#6f4720');
+    return;
+  }
+  const A = [-3.0, -2.5, -1.95, -1.2, -.65, -.1], c1 = '#2f8a3c', c2 = '#1f6a2c';
+  A.forEach((a, k) => {
+    const L = 22 + (k % 2) * 4;
+    for (let i = 0; i <= 14; i++) {
+      const t = i / 14, px = tx + Math.cos(a) * L * t, py = ty + Math.sin(a) * L * t + 15 * t * t + sway * t;
+      R(px, py, 3, 2, i % 2 ? c1 : c2);
+      if (i % 2 === 0 && i > 2) R(px, py + 2, 1, 2, c2);
+    }
+  });
+  for (const [i, [dx, dy]] of [[0, [-3, 3]], [1, [1, 4]], [2, [-1, 6]]].entries()) {
+    if (i === 0 && cocoRegrow > clock) continue;
+    R(tx + dx, ty + dy, 4, 4, '#5a3818'); R(tx + dx, ty + dy, 2, 1, '#8a6a42');
+  }
+}
+
+/* ---------- Zeichnen: Pelle ---------- */
+const SKIN = '#e0a47c', HAIR = '#e8902a', SHIRT = '#c8483a', PANTS = '#6b5a3a', DARK = '#1d1d1d', BEARD = '#b9b6ac', STRIPE = '#f2efe6';
+function zed(x, y, s, c) { R(x, y, s, 1, c); R(x + s - 2, y + 1, 1, 1, c); if (s > 3) R(x + 1, y + 2, 1, 1, c); R(x, y + s - 1, s, 1, c); }
+function drawPelle() {
+  const d = J.d, x = Math.round(J.x), y = Math.round(J.y - J.jump), t = clock, pose = J.pose;
+  const P = (rx, ry, w, h, c) => R(d > 0 ? x + rx : x - rx - w + 1, y + ry, w, h, c);
+  const ax = rx => x + d * rx;
+  const arm = (sx, sy, hx, hy) => { line(ax(sx), y + sy, ax(hx), y + hy, SKIN); R(ax(sx), y + sy, 1, 1, SHIRT); };
+  const onSand = !(pose === 'swim' || J.y > 154);
+  if (onSand) R(x - 5, Math.round(J.y), 11, 1, 'rgba(0,0,0,.18)');
+
+  if (pose === 'swim') {
+    P(-2, -6, 5, 2, HAIR); P(-2, -4, 5, 4, SKIN); P(1, -3, 1, 1, DARK);
+    const s = Math.sin(t * 7);
+    P(3 + s * 3, -1, 4, 1, SKIN); P(-4 - s * 3, -1, 4, 1, SKIN);
+    R(x - 9, y + 1, 19, 1, '#d4f0f8'); R(x - 6, y + 3, 13, 1, 'rgba(255,255,255,.5)');
+    return;
+  }
+  if (pose === 'sleep') {
+    P(-11, -6, 2, 5, HAIR); P(-9, -6, 5, 5, SKIN); P(-5, -4, 1, 1, DARK);
+    P(-4, -5, 7, 5, SHIRT); P(-1, -5, 1, 5, STRIPE); P(3, -5, 5, 5, PANTS); P(8, -4, 4, 3, SKIN);
+    if (J.zzz || pose === 'sleep') { const f = (t * .8) % 1; zed(x - d * 8 + (d > 0 ? 0 : -3), y - 12 - f * 8, 3, '#fff'); zed(x - d * 4 + (d > 0 ? 0 : -4), y - 20 - ((t * .8 + .5) % 1) * 8, 4, '#dde'); }
+    return;
+  }
+  if (pose === 'sit' || pose === 'kneel') {
+    P(-3, -13, 1, 3, HAIR); P(-2, -15, 5, 2, HAIR); P(-2, -13, 5, 4, SKIN); P(1, -12, 1, 1, DARK);
+    P(-2, -9, 5, 5, SHIRT); P(-2, -7, 5, 1, STRIPE); P(-2, -4, 5, 4, PANTS); P(-2, -10, 5, 1, BEARD);
+    if (pose === 'sit') { P(3, -3, 5, 2, PANTS); P(8, -3, 2, 2, SKIN); arm(1, -8, 4, -4); arm(-2, -8, -3, -3); }
+    else { P(3, -3, 3, 3, PANTS); arm(1, -8, 4 + Math.sin(t * 8) * 2, -2); arm(-2, -8, 5 - Math.sin(t * 8) * 2, -2); }
+    if (pose === 'sit' && J.stars) stars3(x, y - 20);
+    if (J.splat > clock) P(-1, -16, 3, 1, '#fff');
+    return;
+  }
+  // stehende Posen
+  let fy = -5, fx = 2, by = -5, bx = -3, legL = 3, legR = 3, ox = 0;
+  if (pose === 'walk') { const ph = Math.sin(t * 10); fx = 1 + ph * 2.5; bx = -1 - ph * 2.5; legL = ph > 0 ? 3 : 2; legR = ph > 0 ? 2 : 3; ox = ph > 0 ? 0 : 0; }
+  if (pose === 'fish') { fx = 6; fy = -11; bx = 4; by = -9; }
+  if (pose === 'look') { fx = 3; fy = -15; }
+  if (pose === 'scratch') { fx = 2; fy = -17 + Math.sin(t * 12) * 1.5; }
+  if (pose === 'wave') { const s = Math.sin(t * 10); fx = 4 + s * 2; fy = -20; bx = -4 - s * 2; by = -20; }
+  if (pose === 'scared') { fx = 4; fy = -21; bx = -4; by = -21; }
+  if (pose === 'hammer') { const k = (Math.sin(t * 8) + 1) / 2; fx = 5; fy = lerp(-8, -19, k); bx = 3; by = -8; }
+  if (J.hold && (pose === 'stand' || pose === 'walk')) { fx = 3; fy = J.holdUp ? -12 : -8; bx = -1; by = J.holdUp ? -11 : -8; }
+  if (J.leaf || S.leaf) { fx = 3; fy = -21; }
+  // Beine
+  P(-2, -3, 2, legL, SKIN); P(1, -3, 2, legR, SKIN);
+  P(-2, -1, 2, 1, '#6a4a30'); if (legL === 3) P(-3, -1, 1, 1, '#6a4a30');
+  P(-2, -6, 5, 3, PANTS); P(-2, -4, 1, 2, SKIN === '' ? PANTS : PANTS);
+  // Torso, Kopf
+  P(-2, -11, 5, 5, SHIRT); P(-2, -9, 5, 1, STRIPE); P(-2, -12, 5, 1, BEARD); P(-2, -7, 1, 1, SHIRT); P(0, -6, 1, 1, '#d7d3c4'); P(2, -6, 1, 1, SHIRT);
+  P(-3, -16, 1, 3, HAIR); P(-2, -17, 5, 2, HAIR); P(-2, -15, 5, 4, SKIN); P(1, -14, 1, 1, DARK); P(2, -12, 1, 1, '#b86a50');
+  if (pose === 'scared') P(1, -13, 2, 1, DARK);
+  if (J.splat > clock) { P(-1, -18, 3, 1, '#fff'); P(0, -19, 1, 1, '#fff'); }
+  // Arme
+  arm(-2, -10, bx, by); arm(1, -10, fx, fy);
+  if (pose === 'hammer') { line(ax(fx), y + fy, ax(fx), y + fy - 5, '#6b4420'); P(fx - 2, fy - 7, 5, 2, '#8a8a8a'); }
+  if (pose === 'fish' && S.rod) {
+    const tx = ax(19), ty = y - 25;
+    line(ax(fx), y + fy, tx, ty, '#7a5028');
+    if (S.bob) line(tx, ty, S.bob.x, S.bob.y - 1, 'rgba(255,255,255,.7)');
+  }
+  // Gehaltenes
+  if (J.hold) {
+    const hy = J.holdUp ? -4 : 0;
+    switch (J.hold) {
+      case 'log': P(-6, -10, 14, 3, '#8a5a2b'); P(-6, -10, 2, 3, '#c9a06a'); break;
+      case 'cloth': P(-4, -14, 10, 8, '#f4efe0'); P(-4, -14, 10, 1, '#d8cfae'); break;
+      case 'fish': P(1, -13, 8, 3, '#c0cdd6'); P(9, -14, 2, 5, '#c0cdd6'); P(7, -13, 1, 1, DARK); break;
+      case 'boot': P(1, -14, 4, 6, '#5a3d28'); P(1, -9, 7, 2, '#5a3d28'); P(0, -16, 5, 2, '#3a2818'); break;
+      case 'coco': P(2, -12 + hy, 5, 5, '#5a3818'); P(3, -12 + hy, 2, 1, '#8a6a42'); if (J.holdUp) P(6, -14, 1, 4, '#c8e8f0'); break;
+    }
+  }
+  if (S.leaf) { ellipse(x + d * 3, y - 24, 12, 3, '#2f8a3c'); R(x + d * 3 - 8, y - 24, 16, 1, '#1f6a2c'); }
+  if (J.stars) stars3(x, y - 20);
+}
+function stars3(x, y) { for (let i = 0; i < 3; i++) { const a = clock * 5 + i * 2.1; R(x + Math.cos(a) * 6, y + Math.sin(a) * 2, 2, 2, '#ffe14a'); } }
+
+/* ---------- Zeichnen: Props ---------- */
+function drawProps() {
+  if (S.castle && S.castle.h > 0) {
+    const cx = S.castle.x, base = 151;
+    for (let r = 0; r < S.castle.h; r++) {
+      const w = 14 - Math.floor(r / 3) * 4;
+      R(cx - w / 2, base - r - 1, w, 1, r % 3 === 0 ? '#c9a964' : '#d7bb78');
+    }
+    if (S.castle.h >= 10) { R(cx, base - 14, 1, 4, '#6b4420'); R(cx + 1, base - 14, 3, 2, '#c8302a'); }
+  }
+  if (S.puff) { const k = (clock - S.puff.t0); if (k < 1.2) for (let i = 0; i < 8; i++) R(S.puff.x - 8 + i * 2.2 + Math.sin(i) * k * 8, 148 - k * 8 - (i % 3) * 3, 2, 2, '#d9be7a'); }
+  if (S.fire != null) {
+    R(162, 150, 12, 2, '#5a3a18'); R(160, 149, 5, 2, '#7a5028'); R(170, 149, 5, 2, '#7a5028');
+    R(158, 151, 3, 2, '#8d8a80'); R(175, 151, 3, 2, '#8d8a80');
+  }
+  if (S.coco) { R(S.coco.x - 2, S.coco.y, 4, 4, '#5a3818'); R(S.coco.x - 2, S.coco.y, 2, 1, '#8a6a42'); }
+  if (S.fish) { const f = S.fish; if (f.kind === 'boot') { R(f.x, f.y, 4, 6, '#5a3d28'); R(f.x, f.y + 4, 7, 2, '#5a3d28'); } else { R(f.x, f.y, 8, 3, '#c0cdd6'); R(f.x + 8, f.y - 1, 2, 5, '#c0cdd6'); R(f.x + 1, f.y, 1, 1, DARK); } }
+  if (S.bob) {
+    const dip = S.bob.dip ? 2 + Math.sin(clock * 20) : Math.sin(clock * 2.5) * .8;
+    R(S.bob.x - 1, S.bob.y + dip - 1, 3, 3, '#e8e8e8'); R(S.bob.x - 1, S.bob.y + dip - 1, 3, 1, '#d8302a');
+    R(S.bob.x - 4, S.bob.y + 2, 9, 1, 'rgba(255,255,255,.55)');
+  }
+  if (S.rodFly) { const r = S.rodFly; line(r.x, r.y, r.x + Math.cos(r.a) * 16, r.y + Math.sin(r.a) * 16, '#7a5028'); }
+  if (S.shark) {
+    const s = S.shark; R(s.x - 6, s.y + 3, 14, 1, 'rgba(255,255,255,.7)');
+    for (let i = 0; i < 8; i++) R(s.x + i * .6, s.y - 8 + i, 7 - i * .8, 1, '#5d6a78');
+    R(s.x - 2, s.y, 12, 3, '#4a5662');
+  }
+  if (S.debris) for (const d of S.debris) { R(d.x, d.y, d.w, d.h, '#9a6a35'); R(d.x, d.y, d.w, 1, '#b98448'); }
+  if (S.wave) {
+    const w = S.wave, cx = Math.round(w.x), top = 164 - w.h;
+    for (let i = 0; i < w.h; i += 2) {
+      const half = Math.sqrt(Math.max(0, 1 - (i / Math.max(w.h, 1)) ** 2)) * 38;
+      R(cx - half, 164 - i, half * 2 + 26, 2, i > w.h - 6 ? '#f2fbff' : (i % 4 ? '#2a76b6' : '#3b8bc9'));
+    }
+    R(cx - 6, top, 24, 2, '#ffffff');
+  }
+}
+function drawGull() {
+  const gl = S.gull; if (!gl) return;
+  const x = Math.round(gl.x), y = Math.round(gl.y - (gl.hop ? Math.abs(Math.sin(clock * 12)) * 4 : 0));
+  R(x - 3, y, 8, 3, '#f4f4f4'); R(x + (gl.dir > 0 ? 4 : -5), y - 1, 3, 2, '#f4f4f4'); R(x + (gl.dir > 0 ? 7 : -6), y, 2, 1, '#e8a020');
+  if (gl.fly) { const w = Math.sin(clock * 14) * 5; R(x - 6, y - 2 - w, 5, 1, '#f4f4f4'); R(x + 2, y - 2 - w, 5, 1, '#f4f4f4'); R(x - 8, y - 3 - w, 2, 1, '#333'); R(x + 7, y - 3 - w, 2, 1, '#333'); }
+  else { R(x - 1, y + 3, 1, 3, '#e8a020'); R(x + 2, y + 3, 1, 3, '#e8a020'); R(x - 4, y, 3, 1, '#9a9aa8'); }
+  if (S.drop) R(S.drop.x, S.drop.y, 2, 3, '#fff');
+}
+function drawShip() {
+  const sh = S.ship; if (!sh) return;
+  const x = Math.round(sh.x), y = HOR + 3;
+  R(x, y - 4, 30, 5, '#2d2a30'); R(x + 2, y - 4, 26, 1, '#7a2a24'); R(x + 30, y - 3, 3, 4, '#2d2a30');
+  R(x + 6, y - 9, 12, 5, '#e8e4d8'); R(x + 8, y - 8, 2, 2, '#4a6a8a'); R(x + 12, y - 8, 2, 2, '#4a6a8a');
+  R(x + 10, y - 14, 4, 5, '#c8302a'); R(x + 10, y - 14, 4, 1, '#222');
+  for (let i = 0; i < 5; i++) { const k = ((clock * .8 + i * .2) % 1); R(x + 9 - k * 14 + Math.sin(i) * 2, y - 15 - k * 9, 3 + k * 3, 2 + k * 2, `rgba(220,220,225,${.7 - k * .6})`); }
+  R(x + 14, y - 20, 1, 6, '#444');
+}
+
+/* ---------- Haupt-Render ---------- */
+let showDebug = false, titleUntil = 8;
+function render() {
+  const h = hourNow(), sk = skyAt(h);
+  drawSky(h, sk);
+
+  g = wctx; g.clearRect(0, 0, W, H);
+  drawSea(sk);
+  drawShip();
+  drawIsland();
+  const rp = S.raft || { x: 184, y: 147, vis: true };
+  if (rp.vis !== false) drawRaft(rp.x, rp.y, SAVE.stage, 0);
+  drawPalm(false);
+  drawProps();
+  drawPelle();
+  drawPalm(true);
+  drawGull();
+  // Dunkelheit nur auf der Weltebene
+  g.globalCompositeOperation = 'source-atop';
+  const dark = clamp((1 - sk.l) * .62 + wx.rain * .1 + wx.storm * .1, 0, .75);
+  g.fillStyle = `rgba(10,18,60,${dark})`; g.fillRect(0, 0, W, H);
+  g.globalCompositeOperation = 'source-over';
+  g = ctx; ctx.drawImage(wc, 0, 0);
+
+  // Feuer (leuchtet über der Dunkelheit)
+  if (S.fire != null) {
+    const f = S.fire, fx = 168, fy = 150;
+    ctx.globalCompositeOperation = 'lighter';
+    const night = clamp((1 - sk.l) + .3, .25, 1);
+    for (const [rx, ry, a] of [[46, 28, .07], [32, 20, .09], [20, 12, .12]]) ellipse(fx, fy - 4, rx * f, ry * f, `rgba(255,140,40,${a * night})`);
+    ctx.globalCompositeOperation = 'source-over';
+    for (let i = 0; i < 4; i++) {
+      const hh = (5 + Math.abs(Math.sin(clock * 9 + i * 1.7)) * 6) * f;
+      R(fx - 5 + i * 3, fy - hh, 3, hh, '#d8402a'); R(fx - 4 + i * 3, fy - hh * .7, 2, hh * .7, '#f09020'); R(fx - 4 + i * 3, fy - hh * .35, 2, hh * .35, '#ffe060');
+    }
+  }
+  // Regen
+  if (wx.rain > .05) {
+    const n = Math.floor(wx.rain * drops.length);
+    for (let i = 0; i < n; i++) { const d = drops[i]; R(d.x, d.y, 1, 3, 'rgba(190,215,255,.65)'); }
+  }
+  if (wx.flash > 0) {
+    if (wx.flash > .6) { let bx = wx.boltX || 160, by = 0; for (let i = 0; i < 9; i++) { const nx = bx + rnd(-8, 8), ny = by + 13; line(bx, by, nx, ny, '#fff'); bx = nx; by = ny; } }
+    ctx.fillStyle = `rgba(255,255,255,${wx.flash * .45})`; ctx.fillRect(0, 0, W, H);
+  }
+  // Titelkarte
+  if (clock < titleUntil) {
+    const a = clamp(Math.min(clock / 1.2, (titleUntil - clock) / 1.5), 0, 1);
+    ctx.globalAlpha = a; ctx.font = 'bold 12px monospace'; ctx.textAlign = 'center';
+    const txt = 'Tag ' + dayNumber() + ' auf der Insel';
+    ctx.fillStyle = '#000'; ctx.fillText(txt, 161, 31); ctx.fillStyle = '#fff'; ctx.fillText(txt, 160, 30);
+    ctx.globalAlpha = 1;
+  }
+  if (showDebug) {
+    ctx.font = '8px monospace'; ctx.textAlign = 'left'; ctx.fillStyle = '#000'; ctx.fillRect(2, 2, 170, 44); ctx.fillStyle = '#0f0';
+    ctx.fillText(`Szene ${curScene}  Floss ${SAVE.stage}/8 (${SAVE.gained}/3 heute)`, 5, 11);
+    ctx.fillText(`Uhr ${h.toFixed(1)}  Wetter ${wx.type}  Fahrten ${SAVE.voyages}`, 5, 21);
+    ctx.fillText('1-0 Szenen  T +1h  W Wetter  M Ton', 5, 31);
+    ctx.fillText('1 fish 2 gull 3 ship 4 coco 5 castle', 5, 40);
+  }
+}
+
+/* ---------- Update-Schleife ---------- */
+let last = 0, prevHam = 0;
+function update(dt) {
+  clock += dt;
+  stepAnims();
+  updateWeather(dt);
+  if (S.debris) for (const d of S.debris) {
+    if (d.y < d.floor) { d.x += d.vx * dt; d.vy += 140 * dt; d.y += d.vy * dt; } else { d.y = d.floor + Math.sin(clock * 2 + d.x) * 1.2; }
+  }
+  if (J.pose === 'hammer') { const s = Math.sin(clock * 8); if (prevHam > 0 && s <= 0) sfx.hammer(); prevHam = s; } else prevHam = 0;
+  if (rainG) rainG.gain.value = wx.rain * .22;
+}
+function frame(ts) {
+  const dt = Math.min(.1, (ts - last) / 1000 || 0); last = ts;
+  update(dt); render(); requestAnimationFrame(frame);
+}
+
+/* ---------- Steuerung ---------- */
+const startEl = document.getElementById('start'), ctl = document.getElementById('ctl');
+let wake = null;
+async function keepAwake() { try { if (navigator.wakeLock) wake = await navigator.wakeLock.request('screen'); } catch (e) {} }
+function fullscreen() { const el = document.documentElement; try { document.fullscreenElement ? document.exitFullscreen() : (el.requestFullscreen && el.requestFullscreen()); } catch (e) {} }
+startEl.addEventListener('pointerdown', () => { initAudio(); if (AC && AC.state === 'suspended') AC.resume(); startEl.style.display = 'none'; titleUntil = clock + 8; keepAwake(); fullscreen(); });
+document.getElementById('bSnd').addEventListener('click', e => { e.stopPropagation(); initAudio(); setMuted(!muted); });
+document.getElementById('bFull').addEventListener('click', e => { e.stopPropagation(); fullscreen(); });
+let hideT = 0;
+function poke() { ctl.classList.add('on'); document.body.classList.remove('idle'); clearTimeout(hideT); hideT = setTimeout(() => { ctl.classList.remove('on'); document.body.classList.add('idle'); }, 3000); }
+['pointermove', 'pointerdown'].forEach(ev => addEventListener(ev, poke));
+addEventListener('keydown', e => {
+  const k = e.key.toLowerCase();
+  if (k === 'm') setMuted(!muted);
+  else if (k === 'f') fullscreen();
+  else if (k === 'd') showDebug = !showDebug;
+  else if (k === 't') timeShift += 1;
+  else if (k === 'w') setWeather(['clear', 'cloudy', 'rain', 'storm'][(['clear', 'cloudy', 'rain', 'storm'].indexOf(wx.type) + 1) % 4]);
+  else if (/^[0-9]$/.test(k)) { const n = DEBUGKEYS[(+k + 9) % 10]; if (n) force(n); }
+});
+document.addEventListener('visibilitychange', () => { if (!document.hidden && wake !== undefined) keepAwake(); });
+
+setWeather(pickW({ clear: 60, cloudy: 30, rain: 10 }));
+wx.cloud = WX_T[wx.type][0]; wx.rain = WX_T[wx.type][1]; wx.storm = WX_T[wx.type][2];
+window.JC = { force, setTime: v => { timeShift = v - (hourNow() - timeShift); }, setWeather, SAVE, J, get S() { return S; }, wx, dbg: () => { showDebug = !showDebug; } };
+director();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
